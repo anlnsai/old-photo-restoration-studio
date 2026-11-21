@@ -17,6 +17,8 @@ import cv2
 import numpy as np
 import torch
 
+from src.gpu import free_gpu, is_oom
+
 log = logging.getLogger("colorizer")
 
 DEFAULT_MODEL_ID = "piddnad/ddcolor_modelscope"   # memory fallback: "piddnad/ddcolor_paper_tiny"
@@ -140,8 +142,10 @@ class Colorizer:
         try:
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_cuda):
                 out_bgr = self.pipeline.process(bgr)
-        except torch.cuda.OutOfMemoryError:
-            torch.cuda.empty_cache()
+        except (RuntimeError, torch.OutOfMemoryError) as exc:
+            if not is_oom(exc):
+                raise
+            free_gpu()
             log.warning("out of GPU memory: retrying at input_size=256")
             old = self.pipeline.input_size
             self.pipeline.input_size = 256
@@ -149,6 +153,7 @@ class Colorizer:
                 out_bgr = self.pipeline.process(bgr)
             finally:
                 self.pipeline.input_size = old
+        free_gpu()
         out = cv2.cvtColor(out_bgr, cv2.COLOR_BGR2RGB)
         if out.shape[:2] != image.shape[:2]:
             out = cv2.resize(out, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_CUBIC)

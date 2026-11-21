@@ -93,7 +93,7 @@ class Pipeline:
                 image = self.enhancer.enhance(image)
                 info = self.enhancer.last_info
                 log.append(f"enhance: {info.get('face_step', info.get('reason', ''))}; "
-                           f"scale {info.get('outscale', 1):.2f}x; faces are AI-restored" if info.get("ran")
+                           f"scale {info.get('outscale', 1):.2f}x" + ("; faces are AI-restored" if info.get("faces_restored") else "") + (f"; {info['note']}" if info.get("note") else "") if info.get("ran")
                            else f"enhance: skipped ({info.get('reason', '')})")
         out["output"] = image
         return out

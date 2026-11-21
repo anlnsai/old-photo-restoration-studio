@@ -15,6 +15,8 @@ import cv2
 import numpy as np
 import torch
 
+from src.gpu import default_tile, free_gpu, is_oom
+
 log = logging.getLogger("enhancer")
 
 MAX_OUTPUT_SIDE = 4096     # longest output side, in pixels
@@ -38,7 +40,7 @@ def keep_face(bbox, min_size: int = MIN_FACE_PX) -> bool:
 
 
 # --------------------------------------------------------------------------- models
-def load_models(model_dir: str = "models", tile: int = 512, half: bool = True, download: bool = True):
+def load_models(model_dir: str = "models", tile: int = 0, half: bool = True, download: bool = True):
     """Return (RealESRGANer, GFPGANer). Weights are downloaded into ``model_dir`` (not committed)."""
     from basicsr.archs.rrdbnet_arch import RRDBNet
     from gfpgan import GFPGANer
@@ -54,6 +56,7 @@ def load_models(model_dir: str = "models", tile: int = 512, half: bool = True, d
                 os.replace(tmp, path)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    tile = tile or default_tile()                 # 256 on GPUs under 8 GB, else 512
     rrdb = RRDBNet(num_in_ch=3, num_out_ch=3, num_feat=64, num_block=23, num_grow_ch=32, scale=4)
     upsampler = RealESRGANer(scale=4, model_path=os.path.join(model_dir, "RealESRGAN_x4plus.pth"), model=rrdb,
                              tile=tile, tile_pad=10, pre_pad=0, half=half and device == "cuda", device=device)
@@ -80,18 +83,29 @@ class Enhancer:
         self.scale, self.face_weight = scale, face_weight
         self.enabled, self.restore_faces = enabled, restore_faces
         self.last_info: dict = {}
+        self.last_note = ""
 
     def _upscale(self, bgr: np.ndarray, outscale: float) -> np.ndarray:
+        """Real-ESRGAN with the out-of-memory rules: halve the tile and retry; if tiles are already
+        tiny, drop to a 2x upscale (the fallback in the design doc); then give up with a clear error."""
         while True:
             try:
                 return self.up.enhance(bgr, outscale=outscale)[0]
-            except torch.cuda.OutOfMemoryError:
-                torch.cuda.empty_cache()
-                new_tile = (self.up.tile or 512) // 2
-                if new_tile < 64:
+            except (RuntimeError, torch.OutOfMemoryError) as exc:
+                if not is_oom(exc):
                     raise
-                log.warning("out of GPU memory: tile %s -> %s", self.up.tile, new_tile)
-                self.up.tile = new_tile
+                free_gpu()
+                new_tile = (self.up.tile or 512) // 2
+                if new_tile >= 64:
+                    log.warning("out of GPU memory: tile %s -> %s", self.up.tile, new_tile)
+                    self.up.tile = new_tile
+                elif outscale > 2.0:
+                    log.warning("out of GPU memory at the smallest tile: upscaling 2x instead of %.2fx", outscale)
+                    outscale = 2.0
+                    self.last_note = "GPU memory was too small for 4x: upscaled 2x instead"
+                else:
+                    raise RuntimeError("Not enough GPU memory to enhance this photo. Close other GPU programs "
+                                       "or use a smaller photo.") from exc
 
     @torch.inference_mode()
     def enhance(self, image: np.ndarray) -> np.ndarray:
@@ -103,6 +117,7 @@ class Enhancer:
         if not self.enabled:
             self.last_info = dict(ran=False, reason="enhancement switched off")
             return image
+        self.last_note = ""
         outscale = compute_outscale(h, w, self.scale)
         info = dict(ran=True, outscale=outscale, faces_found=0, faces_restored=0, faces_too_small=0,
                     face_step="skipped (face restoration off)" if not self.restore_faces else "")
@@ -138,12 +153,16 @@ class Enhancer:
                     except RuntimeError:                  # GFPGAN failed on this crop: keep the original
                         restored = crop
                     fh.add_restored_face(cv2.addWeighted(restored, self.face_weight, crop, 1 - self.face_weight, 0))
+                fh.set_upscale_factor(out.shape[0] / h)      # actual scale: may be capped or 2x after an OOM fallback
                 fh.get_inverse_affine(None)
                 out = fh.paste_faces_to_input_image(upsample_img=out)
                 info["faces_restored"] = len(keep)
                 info["face_step"] = f"restored {len(keep)} face(s)"
             fh.clean_all()
 
+        if self.last_note:
+            info["note"] = self.last_note
+        free_gpu()
         log.info("%s", info)
         self.last_info = info
         return cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
