@@ -76,14 +76,38 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
                  ddcolor_dir: Optional[str] = None):
     """Load a pretrained DDColor pipeline from Hugging Face.
 
-    ``ddcolor_dir`` is a clone of the DDColor repository; it is added to ``sys.path``.
+    ``ddcolor_dir`` is a clone of the DDColor repository. Its ``ddcolor`` package imports helper
+    modules from its own bundled ``basicsr``. When the real ``basicsr`` is installed (Real-ESRGAN
+    needs it) that copy must not shadow it, so the DDColor folder is appended to ``sys.path`` and
+    only its ``archs`` folder is added to the real package's search path.
     """
-    if ddcolor_dir and ddcolor_dir not in sys.path:
-        sys.path.insert(0, ddcolor_dir)
-    from inference.colorization_pipeline_hf import DDColorHF, ImageColorizationPipelineHF
+    import os
 
-    model = DDColorHF.from_pretrained(model_id)
-    return ImageColorizationPipelineHF(model=model, input_size=input_size)
+    from huggingface_hub import PyTorchModelHubMixin
+
+    if ddcolor_dir:
+        try:
+            import basicsr.archs as archs                         # real basicsr is installed
+            extra = os.path.join(ddcolor_dir, "basicsr", "archs")
+            if extra not in archs.__path__:
+                archs.__path__.append(extra)                      # exposes basicsr.archs.ddcolor_arch_utils
+            if ddcolor_dir not in sys.path:
+                sys.path.append(ddcolor_dir)                      # append: the real basicsr keeps priority
+        except ImportError:                                       # no real basicsr: use DDColor's bundled copy
+            if ddcolor_dir not in sys.path:
+                sys.path.insert(0, ddcolor_dir)
+    from ddcolor import ColorizationPipeline, DDColor
+
+    class DDColorHF(DDColor, PyTorchModelHubMixin):
+        def __init__(self, config=None, **kwargs):
+            if isinstance(config, dict):
+                kwargs = {**config, **kwargs}
+            super().__init__(**kwargs)
+
+    repo = model_id if os.path.isdir(model_id) or "/" in model_id else f"piddnad/{model_id}"
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = DDColorHF.from_pretrained(repo).to(device).eval()
+    return ColorizationPipeline(model, input_size=input_size, device=device)
 
 
 class Colorizer:

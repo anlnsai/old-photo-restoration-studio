@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-import subprocess
+import urllib.request
 
 import cv2
 import numpy as np
@@ -49,7 +49,9 @@ def load_models(model_dir: str = "models", tile: int = 512, half: bool = True, d
         for name, url in WEIGHT_URLS.items():
             path = os.path.join(model_dir, name)
             if not os.path.exists(path):
-                subprocess.run(["wget", "-q", "-O", path, url], check=True)
+                tmp = path + ".part"
+                urllib.request.urlretrieve(url, tmp)          # works on Windows, Linux and Colab
+                os.replace(tmp, path)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     rrdb = RRDBNet(num_in_ch=3, num_out_ch=3, num_feat=64, num_block=23, num_grow_ch=32, scale=4)

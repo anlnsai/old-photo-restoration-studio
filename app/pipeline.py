@@ -45,11 +45,12 @@ class Pipeline:
     def __init__(self, detector=None, restorer=None, colorizer=None, enhancer=None):
         self.detector, self.restorer = detector, restorer
         self.colorizer, self.enhancer = colorizer, enhancer
+        self.load_errors: list = []
 
     def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
             face_weight: Optional[float] = None) -> Dict:
         """Run the enabled stages in order and return every intermediate image plus a log."""
-        out: Dict = {"input": image, "mask": None, "log": []}
+        out: Dict = {"input": image, "mask": None, "log": list(self.load_errors)}
         log = out["log"]
         mask = None
 
@@ -102,14 +103,25 @@ _default: Optional[Pipeline] = None
 
 
 def get_default_pipeline() -> Pipeline:
-    """Build the default pipeline once: real colorizer and enhancer, detector/repair when available."""
+    """Build the default pipeline once. Each stage loads on its own; one that fails to load
+    (missing package, no weights) is left out and the reason is shown in the log."""
     global _default
     if _default is None:
-        from src.colorization import Colorizer
-        from src.enhancement import Enhancer, load_models
+        p = Pipeline()
+        try:
+            from src.colorization import Colorizer
+            ddcolor_dir = ROOT.parent / "DDColor"
+            p.colorizer = Colorizer(ddcolor_dir=str(ddcolor_dir) if ddcolor_dir.exists() else None)
+        except Exception as exc:  # noqa: BLE001 - report any load failure to the user
+            p.load_errors.append(f"colorize unavailable: {type(exc).__name__}: {exc}")
+        try:
+            from src.enhancement import Enhancer, load_models
 
-        up, gfp = load_models(model_dir=str(ROOT / "models"))
-        _default = Pipeline(colorizer=Colorizer(), enhancer=Enhancer(up, gfp))
+            up, gfp = load_models(model_dir=str(ROOT / "models"))
+            p.enhancer = Enhancer(up, gfp)
+        except Exception as exc:  # noqa: BLE001
+            p.load_errors.append(f"enhance unavailable: {type(exc).__name__}: {exc}")
+        _default = p
     return _default
 
 
