@@ -46,3 +46,38 @@ def test_prepare_image_flattens_alpha_and_returns_rgb():
     rgba = Image.new("RGBA", (10, 10), (0, 0, 0, 0))                      # fully transparent
     arr = prepare_image(rgba)
     assert arr.shape == (10, 10, 3) and arr.min() == 255                   # flattened onto white
+
+
+def test_stage3_output_is_the_input_of_colorize_and_enhance():
+    """Chain check: detect -> repair -> colorize -> enhance, each stage gets the previous stage's output."""
+    seen = {}
+
+    class Det:
+        def predict(self, im):
+            seen["detector_in"] = im
+            return np.ones(im.shape[:2], np.uint8)
+
+    class Rep:
+        last_info = {"mask_ratio": 1.0, "note": ""}
+
+        def restore(self, im, mask):
+            seen["repair_mask_sum"] = int(mask.sum())
+            return np.full_like(im, 77)                      # recognisable repaired image
+
+    class Col(FakeColorizer):
+        def colorize(self, im):
+            seen["colorizer_in"] = im
+            return super().colorize(im)
+
+    class Enh(FakeEnhancer):
+        def enhance(self, im):
+            seen["enhancer_in"] = im
+            return super().enhance(im)
+
+    src = np.zeros((8, 8, 3), np.uint8)
+    out = Pipeline(Det(), Rep(), Col(), Enh()).run(src)
+    assert seen["repair_mask_sum"] == 64                      # repair received the detector's mask
+    assert (seen["colorizer_in"] == 77).all()                 # colorizer received the repaired image
+    assert (seen["enhancer_in"] == 77).all()                  # enhancer received the colorizer's output
+    assert (out["repaired"] == 77).all() and out["output"].shape == (16, 16, 3)
+    assert any(l.startswith("repair: done") for l in out["log"])

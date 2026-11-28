@@ -2,7 +2,8 @@
 
 Stages run in this order, and each can be switched off: detect damage, repair, colorize, enhance.
 Colorization and enhancement are implemented in ``src/colorization.py`` and ``src/enhancement.py``.
-The detector and the repair model belong to other team members: plug them in as objects with
+Stages 2 and 3 (detector, repair) belong to other team members and are loaded from ``src/stage3.py``;
+any object with these methods can be plugged in instead:
 
     detector.predict(image) -> H x W uint8 mask (1 = damaged)
     restorer.restore(image, mask) -> H x W x 3 uint8 image
@@ -69,8 +70,10 @@ class Pipeline:
             if self.restorer is None:
                 missing("repair")
             else:
-                image = self.restorer.restore(image, mask if mask is not None else np.zeros(image.shape[:2], np.uint8))
-                log.append("repair: done")
+                image = self.restorer.restore(image, mask)
+                info = getattr(self.restorer, "last_info", {}) or {}
+                note = f"; {info['note']}" if info.get("note") else ""
+                log.append("repair: done" + (f" (damage covered {100 * info['mask_ratio']:.1f}% of pixels)" if "mask_ratio" in info else "") + note)
         out["repaired"] = image
 
         if "colorize" in stages:
@@ -108,6 +111,13 @@ def get_default_pipeline() -> Pipeline:
     global _default
     if _default is None:
         p = Pipeline()
+        try:
+            from src.stage3 import load_repair_pipeline
+
+            repair = load_repair_pipeline()
+            p.detector, p.restorer = repair.detector, repair
+        except Exception as exc:  # noqa: BLE001
+            p.load_errors.append(f"detect/repair unavailable: {type(exc).__name__}: {exc}")
         try:
             from src.colorization import Colorizer
             ddcolor_dir = ROOT.parent / "DDColor"

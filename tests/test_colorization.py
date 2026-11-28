@@ -50,3 +50,14 @@ def test_switched_off_returns_input(color_image):
     c = Colorizer(FakePipeline(), enabled=False)
     src = to_gray(color_image)
     assert np.array_equal(c.colorize(src), src) and not c.last_info["ran"]
+
+
+def test_orange_toned_color_photo_is_not_sepia():
+    """Regression: a color photo with one dominant orange hue (hue spread ~0.21) was labelled sepia."""
+    pytest.importorskip("skimage")
+    import cv2
+    from skimage import data
+
+    cat = cv2.resize(data.chelsea(), (512, 341), interpolation=cv2.INTER_AREA)
+    assert classify_color(cat) == "color"
+    assert classify_color(to_sepia(to_gray(cat))) == "sepia"      # real sepia must still be recognised

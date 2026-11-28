@@ -27,7 +27,7 @@ DEFAULT_INPUT_SIZE = 512
 # Skip-rule thresholds (Lab chroma / hue spread). First guesses; tuned in notebook 04.
 GRAY_CHROMA = 6.0       # mean Lab chroma below this -> gray
 SEPIA_CHROMA = 30.0     # mean chroma below this AND one dominant hue -> sepia
-SEPIA_HUE_STD = 0.35    # radians; sepia pixels all share one hue
+SEPIA_HUE_STD = 0.18    # radians; sepia pixels share one hue. Tightened from 0.35: an orange-toned color photo (hue spread 0.21) was mislabelled sepia
 
 _SEPIA_MATRIX = np.array([[0.393, 0.769, 0.189],
                           [0.349, 0.686, 0.168],

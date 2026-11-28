@@ -8,6 +8,19 @@ Gradio demo for Hugging Face Spaces: upload a photo, choose the stages to run, c
 | `pipeline.py` | `Pipeline.run()` / `run_pipeline()`: runs detect, repair, colorize, enhance in order and returns every intermediate image plus a log. Also `prepare_image()` (EXIF rotation, alpha flattened on white, RGB) |
 | `requirements.txt` | Packages shared by Spaces and the Colab notebooks (lower bounds for now; freeze after the first full Colab run) |
 
-The stage code is in `src/`: `src/colorization.py` and `src/enhancement.py` (Ashok), `src/metrics.py` (shared). The detector and repair model plug in as objects with `predict(image) -> mask` and `restore(image, mask) -> image`. Until they are connected, those stages are skipped and the log says so.
+The stage code is in `src/`:
+
+| Stage | Module | Owner |
+|---|---|---|
+| Detect + repair (Stage 3) | `src/stage3.py` assembles `src/damage_detection.py`, `src/tone.py`, `src/inpaint.py` | Sai Krishna, Diaesh |
+| Colorize | `src/colorization.py` | Ashok |
+| Enhance | `src/enhancement.py` | Ashok |
+| Metrics | `src/metrics.py` | shared |
+
+**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a repaired *grayscale* photo, which colorization then colors, and enhancement upscales the colorized result.
+
+Any stage can be replaced by an object with `predict(image) -> mask` (detector) or `restore(image, mask) -> image` (repair). A stage that fails to load (missing package or weights) is skipped and the reason is shown in the log.
+
+First use downloads about 200 MB of LaMa weights (Stage 3) plus the Real-ESRGAN, GFPGAN and DDColor weights.
 
 Run locally: `python app/app.py`.
