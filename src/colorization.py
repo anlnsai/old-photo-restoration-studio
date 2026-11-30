@@ -70,7 +70,10 @@ def to_gray(rgb: np.ndarray) -> np.ndarray:
 
 
 def to_sepia(rgb: np.ndarray) -> np.ndarray:
-    return np.clip(rgb.astype(np.float32) @ _SEPIA_MATRIX.T, 0, 255).astype(np.uint8)
+    """Sepia-tone an image. The matrix is scaled so white maps to 255 in the red channel: with the
+    raw matrix, highlights clip, which shifts the hue and makes bright sepia look less uniform."""
+    m = _SEPIA_MATRIX / _SEPIA_MATRIX.sum(axis=1).max()
+    return np.clip(rgb.astype(np.float32) @ m.T, 0, 255).astype(np.uint8)
 
 
 # --------------------------------------------------------------------------- model
