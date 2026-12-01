@@ -1,0 +1,3 @@
+chain,input_psnr,enhanced_psnr,input_ssim,enhanced_ssim,input_lpips,enhanced_lpips
+color-preserving repair (default),22.578,22.372,0.89,0.885,0.22,0.239
+shipped repair (grays every photo),23.405,23.437,0.897,0.893,0.201,0.215
