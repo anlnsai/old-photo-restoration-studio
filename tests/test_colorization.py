@@ -86,3 +86,13 @@ def test_default_is_half_strength_and_full_strength_is_available(color_image):
     c = Colorizer(FakePipeline())
     c.colorize(src)
     assert c.last_info["chroma_scale"] == 0.5
+
+
+def test_default_weights_are_pinned():
+    import re
+
+    from src.colorization import DDCOLOR_REVISION, DDCOLOR_REPO_COMMIT, DEFAULT_MODEL_ID
+
+    assert DEFAULT_MODEL_ID == "piddnad/ddcolor_modelscope"
+    assert re.fullmatch(r"[0-9a-f]{40}", DDCOLOR_REVISION) and DDCOLOR_REVISION.startswith("060f6749")
+    assert DDCOLOR_REPO_COMMIT == "2adb63f"

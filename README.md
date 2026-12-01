@@ -32,7 +32,7 @@ A photo passes through four stages in order. Each stage can be switched off, so 
 | Preprocess | OpenCV | Raw upload → RGB image, tiles for large scans | Deterministic preprocessing |
 | Detect damage | Scratch-detection U-Net (Wan et al., 2020) | Image → damage mask | Yes, trained (15 epochs, T4 GPU) |
 | Repair | Learned tone correction (small CNN, trained) + LaMa inpainting (Suvorov et al., 2022, pretrained) on masks from an OpenPhoto-adapted copy of the U-Net. Baselines: OpenCV inpainting and Wan et al. (2020), pretrained and fine-tuned | Image (+ mask) → repaired image | Tone net trained (40 epochs x 3 seeds); detector copy fine-tuned (12 epochs); Wan et al. fine-tuned (5 epochs x 3 seeds); Colab L4 |
-| Colorize | DDColor (Kang et al., 2023) | Gray or sepia image → color image | Pretrained |
+| Colorize | DDColor (Kang et al., 2023), `ddcolor_modelscope` weights pinned to revision `060f6749`, color scaled to half strength | Gray or sepia image → color image | Pretrained |
 | Enhance | Real-ESRGAN + GFPGAN (Wang et al., 2021) | Image → 4× upscaled image with restored faces | Pretrained |
 
 A Gradio app on Hugging Face Spaces runs the same pipeline function as the notebooks: upload a photo, tick the stages to run, and compare input, mask and output.

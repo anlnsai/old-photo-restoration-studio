@@ -77,6 +77,12 @@ def to_sepia(rgb: np.ndarray) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------- model
+# The weights are pinned so every run uses the same checkpoint (Hugging Face revision of piddnad/ddcolor_modelscope,
+# 2024-01-29). The code that defines the network is the DDColor repository at commit 2adb63f (2026-01-18).
+DDCOLOR_REVISION = "060f67494e31883a4b13cb27f889f3154847ada4"
+DDCOLOR_REPO_COMMIT = "2adb63f"
+
+
 def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INPUT_SIZE,
                  ddcolor_dir: Optional[str] = None):
     """Load a pretrained DDColor pipeline from Hugging Face.
@@ -111,7 +117,8 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
 
     repo = model_id if os.path.isdir(model_id) or "/" in model_id else f"piddnad/{model_id}"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = DDColorHF.from_pretrained(repo).to(device).eval()
+    pinned = {"revision": DDCOLOR_REVISION} if repo == DEFAULT_MODEL_ID else {}      # only the default checkpoint is pinned
+    model = DDColorHF.from_pretrained(repo, **pinned).to(device).eval()
     return ColorizationPipeline(model, input_size=input_size, device=device)
 
 
