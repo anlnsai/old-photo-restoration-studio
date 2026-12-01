@@ -115,15 +115,22 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
     return ColorizationPipeline(model, input_size=input_size, device=device)
 
 
+# DDColor at full strength is more vivid than real photos (colorfulness 45 against 32 for the originals) and its
+# LPIPS to the original is lowest at 0.25 to 0.5 of the color (notebook 04, section 7b). Half strength is the default.
+DEFAULT_CHROMA_SCALE = 0.5
+
+
 class Colorizer:
     """DDColor wrapper with the 'already in color' skip rule.
 
-    ``last_info`` records what happened on the latest call: ``ran``, ``kind``, ``reason``.
+    ``chroma_scale`` multiplies DDColor's color (1.0 = DDColor as it is, 0.0 = gray); see ``blend_chroma``.
+    ``last_info`` records what happened on the latest call: ``ran``, ``kind``, ``reason``, ``chroma_scale``.
     """
 
-    def __init__(self, pipeline=None, enabled: bool = True, **load_kwargs):
+    def __init__(self, pipeline=None, enabled: bool = True, chroma_scale: float = DEFAULT_CHROMA_SCALE, **load_kwargs):
         self.pipeline = pipeline if pipeline is not None else load_ddcolor(**load_kwargs)
         self.enabled = enabled
+        self.chroma_scale = chroma_scale
         self.last_info: dict = {}
 
     @torch.inference_mode()
@@ -135,7 +142,7 @@ class Colorizer:
         elif kind == "color" and not force:
             self.last_info = dict(ran=False, kind=kind, reason="photo already has color")
         else:
-            self.last_info = dict(ran=True, kind=kind, reason="gray/sepia input colorized")
+            self.last_info = dict(ran=True, kind=kind, reason="gray/sepia input colorized", chroma_scale=self.chroma_scale)
         log.info("%s", self.last_info)
         if not self.last_info["ran"]:
             return image
@@ -160,7 +167,7 @@ class Colorizer:
         out = cv2.cvtColor(out_bgr, cv2.COLOR_BGR2RGB)
         if out.shape[:2] != image.shape[:2]:
             out = cv2.resize(out, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_CUBIC)
-        return out
+        return blend_chroma(out, self.chroma_scale)
 
 
 def blend_chroma(colorized: np.ndarray, alpha: float) -> np.ndarray:

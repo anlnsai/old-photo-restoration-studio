@@ -54,3 +54,9 @@ def test_upscale_falls_back_when_memory_is_short():
 
     with pytest.raises(RuntimeError, match="Not enough GPU memory"):
         Enhancer(AlwaysOom(), None, restore_faces=False)._upscale(np.zeros((4, 4, 3), np.uint8), 4.0)
+
+
+def test_default_detail_is_half():
+    from src.enhancement import DEFAULT_DETAIL
+
+    assert DEFAULT_DETAIL == 0.5

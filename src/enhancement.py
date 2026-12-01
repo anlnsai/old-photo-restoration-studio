@@ -65,6 +65,11 @@ def load_models(model_dir: str = "models", tile: int = 0, half: bool = True, dow
     return upsampler, face
 
 
+# Half Real-ESRGAN, half bicubic: better PSNR and SSIM than full strength on both test types, and LPIPS close to
+# the best (notebook 05, section 7c).
+DEFAULT_DETAIL = 0.5
+
+
 class Enhancer:
     """Real-ESRGAN whole-image upscale + GFPGAN on detected faces.
 
@@ -72,15 +77,16 @@ class Enhancer:
     * Faces under 32 px are skipped; with no usable face only Real-ESRGAN runs.
     * Each restored face is blended with the unrestored face at ``face_weight``
       (1.0 = fully restored, 0.0 = untouched) to limit identity drift.
+    * ``detail`` mixes the Real-ESRGAN result with a plain bicubic resize (1.0 = Real-ESRGAN only, 0.0 = bicubic).
     * On GPU out-of-memory the tile size is halved and the run retried.
 
     ``last_info`` records faces found, restored and skipped, the scale used and the face step.
     """
 
     def __init__(self, upsampler, gfpgan, scale: float = 4.0, face_weight: float = 0.7,
-                 enabled: bool = True, restore_faces: bool = True):
+                 enabled: bool = True, restore_faces: bool = True, detail: float = DEFAULT_DETAIL):
         self.up, self.g = upsampler, gfpgan
-        self.scale, self.face_weight = scale, face_weight
+        self.scale, self.face_weight, self.detail = scale, face_weight, detail
         self.enabled, self.restore_faces = enabled, restore_faces
         self.last_info: dict = {}
         self.last_note = ""
@@ -124,6 +130,10 @@ class Enhancer:
 
         bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
         out = self._upscale(bgr, outscale)
+        if self.detail < 1.0:       # keep part of the plain bicubic resize: less invented texture
+            plain = cv2.resize(bgr, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_CUBIC)
+            out = cv2.addWeighted(out, self.detail, plain, 1 - self.detail, 0)
+        info["detail"] = self.detail
 
         if self.restore_faces:
             fh = self.g.face_helper

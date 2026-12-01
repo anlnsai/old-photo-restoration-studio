@@ -73,3 +73,16 @@ def test_blend_chroma_scales_color_toward_gray():
     assert np.abs(gray[..., 0].astype(int) - gray[..., 1]).max() <= 2             # no color left
     half = blend_chroma(im, 0.5)
     assert chroma_stats(gray)[0] < chroma_stats(half)[0] < chroma_stats(im)[0]
+
+
+def test_default_is_half_strength_and_full_strength_is_available(color_image):
+    from src.colorization import DEFAULT_CHROMA_SCALE, chroma_stats
+
+    assert DEFAULT_CHROMA_SCALE == 0.5
+    src = to_gray(color_image)
+    half = Colorizer(FakePipeline()).colorize(src)
+    full = Colorizer(FakePipeline(), chroma_scale=1.0).colorize(src)
+    assert chroma_stats(half)[0] < chroma_stats(full)[0]
+    c = Colorizer(FakePipeline())
+    c.colorize(src)
+    assert c.last_info["chroma_scale"] == 0.5
