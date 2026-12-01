@@ -78,6 +78,20 @@ Damage detection uses 5-fold cross-validation on ARTeFACT; repair uses fixed hel
 
 The full pipeline improves on the input by +7.1 dB PSNR (paired bootstrap 95% CI +6.4 to +7.7; 86% of photos improve). Most of the gain comes from tone correction, because OpenPhoto damage is mostly fading and colour casts; LaMa inpainting then removes the scratches and tears (+2.9 dB inside the damage). The notebook-02 detector finds only 4% of OpenPhoto's damage, so the notebook fine-tunes a separate copy of it on OpenPhoto (recall 0.78, IoU 0.47 at threshold 0.7). Details: `notebooks/03_repair/03_repair.ipynb`.
 
+**Whole-pipeline results** (39 held-out OpenPhoto test photos, 512 px, RGB against the clean color original; `results/tables/s6_pipeline_ablation.csv`). Runtime is the mean per photo on an RTX 4050 laptop GPU and varies a little between runs.
+
+| Run | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ | ΔE ↓ | Runtime (s) |
+|---|---|---|---|---|---|
+| Unrepaired input | 20.08 | 0.821 | 0.283 | 12.34 | 0 |
+| OpenCV baseline | 17.68 | 0.662 | 0.485 | 13.10 | 0.70 |
+| Repair only | **23.15** | **0.855** | **0.274** | **8.89** | 0.71 |
+| Repair + colorization | 20.63 | 0.786 | 0.299 | 13.79 | 1.08 |
+| All stages | 20.50 | 0.805 | 0.314 | 13.69 | 2.46 |
+| All minus repair | 19.06 | 0.788 | 0.341 | 14.19 | 1.55 |
+| All minus colorization | 22.63 | 0.844 | 0.288 | 9.25 | 2.06 |
+
+Repair is the stage that clearly helps: +3.1 dB PSNR over the input (paired bootstrap 95% CI +1.0 to +5.0; 77% of photos improve), while the OpenCV baseline makes photos worse. Colorization and enhancement do not improve these scores: OpenPhoto photos are gray and the clean originals are color, so DDColor's guessed colors raise ΔE, and enhancement adds texture the original does not have. The full pipeline is not shown to beat the unrepaired photo on PSNR or LPIPS (intervals include zero), and no user study was run, so we do not claim it looks better to people. Damage detection on the same photos: OpenPhoto-adapted U-Net IoU 0.40, F1 0.52, against 0.13 for the notebook-02 U-Net and 0.08 for the OpenCV threshold. **The real film scans have not been scored yet** because their download was blocked on the machine used; the notebook's film-scan section runs once they are in `data/raw/film_scans_4k/`. Details: `notebooks/06_pipeline_and_evaluation/06_pipeline_and_evaluation.ipynb`.
+
 ## Repository structure
 
 Model development and experiments run in Jupyter notebooks on Google Colab (T4 GPU). Reusable datasets, dataloaders, and helper modules are centralized in `src/` for cross-environment reproducibility.
