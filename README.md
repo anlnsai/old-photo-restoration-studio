@@ -4,8 +4,8 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 
 **AAI-521 Applied Computer Vision for AI** · University of San Diego, MS Applied AI · final submission **Dec 7, 2026** · [Design document](https://docs.google.com/document/d/1BthOZSz6qmEfQ5B_y1QgVHVGNM1ZIqOb6d503z2xINA/edit?tab=t.0)
 
-![Damaged test photos, the repaired output and the clean originals](results/figures/repair_pipeline_examples.png)
-<sub>Selected OpenPhoto test photos (best cases): damaged input, our repair, clean original. More examples, including failures, are in notebooks 03 and 06.</sub>
+![Damaged color photos, the pixels the repair changed, the default repair, the repair with fix fading, and the clean originals](results/figures/s7_color_preserving_openphoto.png)
+<sub>Color test photos from OpenPhoto (best cases): the default repair changes only the detected damage and keeps every other pixel; the *fix fading* option also restores tone. Real film scans and failure cases are in notebook 03, section 16.8.</sub>
 
 ## How it works
 
