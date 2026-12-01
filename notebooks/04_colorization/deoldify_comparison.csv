@@ -1,13 +1,13 @@
 input,method,dE,lpips,colorfulness,seconds
-oracle gray,DDColor (full),14.0204,0.2035,43.9113,0.2831
-oracle gray,"DDColor (shipped, 0.5)",10.7982,0.1537,21.6468,0.3444
-oracle gray,DeOldify,9.5085,0.1556,18.8281,0.4036
+oracle gray,DDColor (full),14.0204,0.2035,43.9113,0.5254
+oracle gray,"DDColor (shipped, 0.5)",10.7982,0.1537,21.6468,0.7333
+oracle gray,DeOldify,9.5085,0.1556,18.8281,0.6379
 oracle gray,gray (no colorization),9.0616,0.2014,0.0,0.0
-oracle sepia,DDColor (full),15.0309,0.2182,43.2278,0.2886
-oracle sepia,"DDColor (shipped, 0.5)",11.9396,0.165,21.3658,0.351
-oracle sepia,DeOldify,10.6181,0.1638,18.3008,0.4081
+oracle sepia,DDColor (full),15.0309,0.2182,43.2278,0.4911
+oracle sepia,"DDColor (shipped, 0.5)",11.9396,0.165,21.3658,0.6664
+oracle sepia,DeOldify,10.6181,0.1638,18.3008,0.67
 oracle sepia,gray (no colorization),13.9218,0.2312,24.4862,0.0
-stage3 output,DDColor (full),15.576,0.2917,45.5207,0.2833
-stage3 output,"DDColor (shipped, 0.5)",12.1424,0.2387,22.3777,0.3533
-stage3 output,DeOldify,10.5934,0.2357,18.0823,0.4269
+stage3 output,DDColor (full),15.576,0.2917,45.5207,0.5271
+stage3 output,"DDColor (shipped, 0.5)",12.1424,0.2387,22.3777,0.7028
+stage3 output,DeOldify,10.5934,0.2357,18.0823,0.6962
 stage3 output,gray (no colorization),9.7921,0.2766,0.3021,0.0

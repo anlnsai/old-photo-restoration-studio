@@ -1,0 +1,4 @@
+variant,dE,lpips,colorfulness
+damaged input (no repair),11.436,0.25,21.886
+shipped repair -> colorize,12.142,0.239,22.378
+color-preserving repair -> colorize,10.261,0.213,24.823
