@@ -20,14 +20,16 @@ NOTICE = ("Output is AI-restored. Colors are a plausible guess, not the true col
           "may differ from the real person. Compare with the input before relying on the result.")
 
 
-def restore(photo: Image.Image, stages: list, face_weight: float):
+def restore(photo: Image.Image, stages: list, face_weight: float, fix_fading: bool = False,
+            repair_large_damage: bool = False):
     if photo is None:
         raise gr.Error("Upload a photo first.")
     if not stages:
         raise gr.Error("Tick at least one stage.")
     image = prepare_image(photo)
     ordered = [s for s in ALL_STAGES if s in stages]
-    result = get_default_pipeline().run(image, ordered, face_weight=face_weight)
+    result = get_default_pipeline().run(image, ordered, face_weight=face_weight, fix_fading=fix_fading,
+                                        repair_large_damage=repair_large_damage)
 
     gallery = [(result["input"], "Input")]
     if result["mask"] is not None:
@@ -49,6 +51,10 @@ with gr.Blocks(title="Old Photo Restoration Studio") as demo:
         with gr.Column():
             photo = gr.Image(type="pil", label="Old photo")
             stages = gr.CheckboxGroup(ALL_STAGES, value=list(ALL_STAGES), label="Stages to run")
+            fix_fading = gr.Checkbox(value=False, label="Also fix fading on color photos (changes the whole photo; "
+                                                       "off = only damaged pixels change)")
+            repair_large = gr.Checkbox(value=False, label="Also repair large damage such as tears and stains "
+                                                          "(off = only dust, scratches and hairs are repaired)")
             face_weight = gr.Slider(0.0, 1.0, value=0.7, step=0.1,
                                     label="Face restoration strength (lower keeps more of the original face)")
             go = gr.Button("Restore", variant="primary")
@@ -57,7 +63,7 @@ with gr.Blocks(title="Old Photo Restoration Studio") as demo:
             log = gr.Textbox(label="What ran", lines=6)
             download = gr.File(label="Download result")
     gr.Markdown(NOTICE)
-    go.click(restore, [photo, stages, face_weight], [gallery, log, download])
+    go.click(restore, [photo, stages, face_weight, fix_fading, repair_large], [gallery, log, download])
 
 if __name__ == "__main__":
     demo.launch()

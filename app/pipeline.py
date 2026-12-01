@@ -14,6 +14,7 @@ If a requested stage has no implementation yet it is skipped and the reason is l
 
 from __future__ import annotations
 
+import inspect
 import sys
 from pathlib import Path
 from typing import Dict, Optional, Sequence
@@ -49,8 +50,12 @@ class Pipeline:
         self.load_errors: list = []
 
     def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
-            face_weight: Optional[float] = None) -> Dict:
-        """Run the enabled stages in order and return every intermediate image plus a log."""
+            face_weight: Optional[float] = None, fix_fading: bool = False, repair_large_damage: bool = False) -> Dict:
+        """Run the enabled stages in order and return every intermediate image plus a log.
+
+        ``fix_fading=True`` lets the repair stage correct fading on a color photo too (it then changes the whole
+        photo); by default a color photo is changed only where damage was found. ``repair_large_damage=True`` also
+        repairs large detected regions (tears, stains), which the repair stage skips by default."""
         out: Dict = {"input": image, "mask": None, "log": list(self.load_errors)}
         log = out["log"]
         mask = None
@@ -70,8 +75,13 @@ class Pipeline:
             if self.restorer is None:
                 missing("repair")
             else:
-                image = self.restorer.restore(image, mask)
+                if "fix_fading" in inspect.signature(self.restorer.restore).parameters:
+                    image = self.restorer.restore(image, mask, fix_fading=fix_fading, repair_large_damage=repair_large_damage)
+                else:                                               # restorers without the option (older stages, fakes)
+                    image = self.restorer.restore(image, mask)
                 info = getattr(self.restorer, "last_info", {}) or {}
+                if info.get("mask") is not None:
+                    out["mask"] = info["mask"]                      # the mask actually repaired (after the guard)
                 note = f"; {info['note']}" if info.get("note") else ""
                 log.append("repair: done" + (f" (damage covered {100 * info['mask_ratio']:.1f}% of pixels)" if "mask_ratio" in info else "") + note)
         out["repaired"] = image

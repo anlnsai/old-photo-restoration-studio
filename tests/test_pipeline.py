@@ -81,3 +81,24 @@ def test_stage3_output_is_the_input_of_colorize_and_enhance():
     assert (seen["enhancer_in"] == 77).all()                  # enhancer received the colorizer's output
     assert (out["repaired"] == 77).all() and out["output"].shape == (16, 16, 3)
     assert any(l.startswith("repair: done") for l in out["log"])
+
+
+def test_repair_options_are_forwarded_and_repaired_mask_is_shown():
+    seen = {}
+
+    class Det:
+        def predict(self, im):
+            return np.ones(im.shape[:2], np.uint8)
+
+    class Rep:
+        last_info = {}
+
+        def restore(self, im, mask=None, fix_fading=None, repair_large_damage=False):
+            seen.update(fix_fading=fix_fading, large=repair_large_damage)
+            self.last_info = {"mask": np.zeros(im.shape[:2], np.uint8), "mask_ratio": 0.0, "note": ""}
+            return im
+
+    out = Pipeline(Det(), Rep()).run(np.zeros((8, 8, 3), np.uint8), ["detect", "repair"], fix_fading=True,
+                                     repair_large_damage=True)
+    assert seen == {"fix_fading": True, "large": True}
+    assert out["mask"].sum() == 0                                   # the mask the repair used, not the raw detection
