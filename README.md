@@ -69,7 +69,7 @@ On all 44 real film scans the full pipeline with the default repair scores 34.6 
 
 **Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.40 and F1 0.52, against 0.13 for the original U-Net and 0.08 for an OpenCV threshold.
 
-**Colorization** (notebook 04): half-strength DDColor lowers ΔE from 15.6 to 12.1 against full strength. DeOldify gives similar LPIPS with more muted colors but is about four times slower.
+**Colorization** (notebook 04): half-strength DDColor lowers ΔE from 15.6 to 12.1 against full strength. DeOldify gives similar LPIPS with more muted colors but is about four times slower. Three ideas from a separate DDColor session's notes (crack removal before colorizing, a chroma clamp, the `ddcolor_artistic` checkpoint) were tested in section 7e and none beat the shipped setup; the DDColor weights are pinned to revision `060f6749`.
 
 </details>
 
