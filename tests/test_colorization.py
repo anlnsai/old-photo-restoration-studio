@@ -61,3 +61,15 @@ def test_orange_toned_color_photo_is_not_sepia():
     cat = cv2.resize(data.chelsea(), (512, 341), interpolation=cv2.INTER_AREA)
     assert classify_color(cat) == "color"
     assert classify_color(to_sepia(to_gray(cat))) == "sepia"      # real sepia must still be recognised
+
+
+def test_blend_chroma_scales_color_toward_gray():
+    from src.colorization import blend_chroma, chroma_stats
+
+    rng = np.random.default_rng(0)
+    im = rng.integers(40, 220, (24, 24, 3)).astype(np.uint8)
+    assert blend_chroma(im, 1.0) is im
+    gray = blend_chroma(im, 0.0)
+    assert np.abs(gray[..., 0].astype(int) - gray[..., 1]).max() <= 2             # no color left
+    half = blend_chroma(im, 0.5)
+    assert chroma_stats(gray)[0] < chroma_stats(half)[0] < chroma_stats(im)[0]

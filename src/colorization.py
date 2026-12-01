@@ -161,3 +161,20 @@ class Colorizer:
         if out.shape[:2] != image.shape[:2]:
             out = cv2.resize(out, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_CUBIC)
         return out
+
+
+def blend_chroma(colorized: np.ndarray, alpha: float) -> np.ndarray:
+    """Scale the color of a colorized photo toward gray.
+
+    Works in Lab: lightness ``L`` is kept and the color channels ``a`` and ``b`` are multiplied by
+    ``alpha``. ``alpha=1`` returns the photo unchanged, ``alpha=0`` returns its gray version, and values
+    in between give a more muted guess. A colorizer's color is a plausible guess, so a smaller ``alpha``
+    trades vividness for a smaller average error against the true color.
+    """
+    from skimage.color import lab2rgb, rgb2lab
+
+    if alpha == 1.0:
+        return colorized
+    lab = rgb2lab(colorized)
+    lab[..., 1:] *= float(alpha)
+    return np.clip(lab2rgb(lab) * 255.0 + 0.5, 0, 255).astype(np.uint8)

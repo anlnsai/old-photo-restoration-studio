@@ -1,4 +1,4 @@
 detector,mean_iou,mean_f1,pooled_iou,recall,precision,median_runtime_s
-OpenCV threshold,0.0843,0.146,0.0787,0.3732,0.0907,0.0051
-Notebook-02 U-Net,0.1348,0.1597,0.0438,0.052,0.2174,0.0378
-OpenPhoto-adapted U-Net (shipped),0.3975,0.5206,0.4363,0.6789,0.5497,0.0456
+OpenCV threshold,0.0843,0.146,0.0787,0.3732,0.0907,0.0042
+Notebook-02 U-Net,0.1348,0.1597,0.0438,0.052,0.2174,0.0442
+OpenPhoto-adapted U-Net (shipped),0.3975,0.5206,0.4363,0.6789,0.5497,0.048
