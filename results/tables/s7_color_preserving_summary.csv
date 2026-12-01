@@ -1,0 +1,19 @@
+set,stage,method,psnr,ssim,lpips,delta_e
+film scans (22 held out),repair,damaged input,39.703,0.974,0.062,0.486
+film scans (22 held out),repair,shipped repair,21.348,0.886,0.31,11.281
+film scans (22 held out),repair + colorize,shipped repair,20.748,0.835,0.277,13.161
+film scans (22 held out),repair,keep-chroma v1,28.472,0.932,0.116,1.595
+film scans (22 held out),repair + colorize,keep-chroma v1,28.472,0.932,0.116,1.595
+film scans (22 held out),repair,color-preserving (new default),37.082,0.97,0.067,0.536
+film scans (22 held out),repair + colorize,color-preserving (new default),37.082,0.97,0.067,0.536
+film scans (22 held out),repair,color-preserving + large damage,28.793,0.936,0.108,1.325
+film scans (22 held out),repair + colorize,color-preserving + large damage,28.793,0.936,0.108,1.325
+OpenPhoto test (497),repair,damaged input,18.582,0.796,0.332,14.174
+OpenPhoto test (497),repair,shipped repair,21.964,0.832,0.332,10.469
+OpenPhoto test (497),repair + colorize,shipped repair,21.992,0.797,0.293,11.81
+OpenPhoto test (497),repair,keep-chroma v1,21.659,0.826,0.307,10.906
+OpenPhoto test (497),repair + colorize,keep-chroma v1,21.685,0.809,0.282,11.623
+OpenPhoto test (497),repair,color-preserving (new default),20.471,0.826,0.325,11.758
+OpenPhoto test (497),repair + colorize,color-preserving (new default),20.53,0.809,0.301,12.375
+OpenPhoto test (497),repair,color-preserving + large damage,20.726,0.825,0.311,11.704
+OpenPhoto test (497),repair + colorize,color-preserving + large damage,20.743,0.807,0.287,12.358

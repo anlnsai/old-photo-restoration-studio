@@ -1,0 +1,5 @@
+run,psnr,ssim,lpips,delta_e
+damaged input,19.2456,0.7944,0.3122,13.1635
+shipped repair,21.8621,0.8025,0.3544,10.3308
+default (only damaged pixels change),19.1985,0.7939,0.3102,13.1643
+fix_fading=True,22.2903,0.8052,0.3002,10.5981
