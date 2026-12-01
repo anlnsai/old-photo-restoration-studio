@@ -1,0 +1,3 @@
+variant,psnr,ssim,lpips,delta_e
+shipped,20.4982,0.8048,0.3138,13.6849
+keepchroma,20.7527,0.8181,0.296,12.4505
