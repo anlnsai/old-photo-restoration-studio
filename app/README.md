@@ -17,7 +17,7 @@ The stage code is in `src/`:
 | Enhance | `src/enhancement.py` | Ashok |
 | Metrics | `src/metrics.py` | shared |
 
-**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a color photo changed only where it is damaged, or a repaired gray photo for gray and sepia inputs. The pipeline passes the repair stage's color class of the original photo to colorization, which colors only gray and sepia photos; enhancement upscales the result and keeps the colors it receives.
+**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a color photo changed only where it is damaged, or a repaired gray or sepia photo that keeps its own tint (the repair never turns a photo gray). The pipeline passes the repair stage's color class of the original photo to colorization, which colors only gray and sepia photos; enhancement upscales the result and keeps the colors it receives.
 
 Any stage can be replaced by an object with `predict(image) -> mask` (detector) or `restore(image, mask) -> image` (repair). A stage that fails to load (missing package or weights) is skipped and the reason is shown in the log.
 

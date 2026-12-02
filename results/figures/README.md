@@ -63,3 +63,10 @@ This directory holds exported diagnostic visualizations, inference figures, and 
 * **Stage:** photo repair (notebook `03_repair`, section 16.11)
 * **Contents:** the automatic repair next to the repair with the damage marked, as a user would paint it in the app. Rows 1 to 3: OpenPhoto color test photos #409, #117 and #25 (the three with visible damage where marking gains most inside the damage; the reference mask stands in for the user's strokes). Row 4: a real damaged glass negative from ARTeFACT, marked with its hand-drawn tear, crack and loss annotation (no clean original exists). Columns: damaged photo, the pixels the automatic repair changed (red), the automatic result, the result with the damage marked, and the clean original (or the marked and detected damage in blue).
 * **Reading it:** the size rule leaves the cracks on these color photos; once marked they are filled completely. Best cases, not typical results.
+
+---
+
+### `real_damage_detector_examples.png`
+* **Stage:** damage detection (notebook `03_repair`, section 16.12)
+* **Contents:** four held-out ARTeFACT photographs (the four with the most hand-marked damage among the 8 held-out photographs): the photo, the hand-marked damage (blue), the earlier OpenPhoto-adapted detector (red) and the detector fine-tuned on real damage (red), the current default.
+* **Reading it:** the new detector finds more of the torn edges, the scratch across the boy's face and the creases on the card, and also flags parts of the clothing that are not damage.

@@ -11,14 +11,14 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 
 | # | Stage | Model | What it does |
 |---|---|---|---|
-| 1 | Detect damage | U-Net (Wan et al., 2020), adapted to OpenPhoto | Finds scratches, dust, cracks and tears |
+| 1 | Detect damage | U-Net, fine-tuned on OpenPhoto and on real damage (ARTeFACT) | Finds scratches, dust, cracks and tears |
 | 2 | Repair | Learned tone correction + LaMa inpainting | Fills the detected damage and anything painted over in the app; corrects fading on gray and sepia photos |
 | 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 (compared with `ddcolor_artistic` and `SIGGRAPH17`) | Adds color to gray and sepia photos; skips photos already in color |
 | 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration, keeping the input's colors |
 
-**A color photo keeps its colors from input to output.** The repair changes it only where it is damaged (every other pixel comes back exactly as it was, and a test checks this), the colorizer skips it, and the enhancement keeps the hue, saturation and tone it receives, adding only fine detail. Gray and sepia photos are repaired over everything the detector finds, then colorized.
+**A color photo keeps its colors from input to output.** The repair changes it only where it is damaged (every other pixel comes back exactly as it was, and a test checks this), the colorizer skips it, and the enhancement keeps the hue, saturation and tone it receives, adding only fine detail. Gray and sepia photos are repaired over everything the detector finds and keep their own tint (the repair never turns a photo gray); the colorization stage then adds color.
 
-**Tears and large cracks: paint over them.** The input photo in the app has a brush; whatever you paint is always repaired, completely, on any photo. The detector finds most synthetic damage but only about 11% of the tears and losses on real damaged photos, and on real color scans most of its large detections are edges and text, so large detected regions are skipped on color photos unless marked (notebook 03, section 16.11). Two more options: *fix fading* (also corrects fading on color photos) and *repair every detected region* on color photos.
+**Tears and large cracks: paint over them.** The input photo in the app has a brush; whatever you paint is always repaired, completely, on any photo. The detector finds most synthetic damage; trained on real damage too, it now finds 15% to 22% of the hand-marked tears and losses on held-out real photos (about 6% before), and on real color scans most of its large detections are edges and text, so large detected regions are skipped on color photos unless marked (notebook 03, section 16.11). Two more options: *fix fading* (also corrects fading on color photos) and *repair every detected region* on color photos.
 
 ## Results at a glance
 
@@ -31,7 +31,7 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 | **Color-preserving repair (default)** | 20.84 dB | 37.08 dB |
 
 - **On synthetic damage the learned repair works.** On luminance it improves the damaged photo by +7.1 dB (95% CI +6.4 to +7.7), while classical OpenCV repair makes photos worse. The default gives up some of that to leave color photos untouched; with *fix fading* on, faded color photos score 22.29 dB.
-- **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector was trained on synthetic damage and is the main limit: on real damaged photos (ARTeFACT) it finds about 11% of the hand-marked tears and losses. Damage marked with the brush is repaired completely.
+- **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector is the main limit: even after training on real damage (ARTeFACT) it finds 15% to 22% of the hand-marked tears and losses on held-out real photos, and it also flags some clothing and texture. Damage marked with the brush is repaired completely. The scores in this table were measured with the earlier, OpenPhoto-only detector (notebook 03, section 16.12).
 - **Colorization and enhancement improve how photos look to the metrics (LPIPS 0.275 to 0.232), but not their color accuracy.** The colors are a plausible guess (ΔE rises from 8.9 to 10.7), and no user study was run.
 
 <details>
@@ -77,7 +77,11 @@ On all 44 real film scans the full pipeline with the default repair scores 34.4 
 
 **Enhancement** (notebook 05, section 7e): keeping the input's colors and tone (`preserve_color=True`, default) lowers the color change that Real-ESRGAN and GFPGAN add from ΔE 1.72 to 0.92 and raises PSNR against the clean photo from 28.54 to 28.93 dB on 80 color test photos (128 → 512 px), with the same LPIPS (0.234).
 
-**Large cracks and tears** (notebook 03, section 16.11): on 205 color test photos, marking the damage raises PSNR inside it from 17.16 to 18.56 dB. On 35 real damaged photographs from ARTeFACT the detector finds 11% of the hand-marked tears and losses; no width, contrast or color test separated real cracks from false detections well enough to repair large regions on color photos automatically.
+**Large cracks and tears** (notebook 03, section 16.11): on 205 color test photos, marking the damage raises PSNR inside it from 17.16 to 18.56 dB. No width, contrast or color test separated real cracks from false detections well enough to repair large regions on color photos automatically.
+
+**Detector trained on real damage** (notebook 03, section 16.12; `models/damage_detection_unet_real.pt`, threshold 0.6, the default): on 42 held-out ARTeFACT items it finds 15.3% of the large damage (6.5% before) with precision 0.30 (0.17), and 21.5% (6.4%) on the 8 held-out photographs. On OpenPhoto its mask IoU drops from 0.474 to 0.433, but the repair scores the same (20.43 against 20.45 dB).
+
+**Sepia tint kept** (notebook 03, section 16.13): after repair and colorization, keeping the tint gives the same scores as the earlier gray output (PSNR 22.01 against 22.02 dB on 292 gray and sepia test photos).
 
 </details>
 
@@ -114,7 +118,7 @@ models/      trained checkpoints
 | Dataset | What | Used for |
 |---|---|---|
 | [OpenPhoto Restore](https://huggingface.co/datasets/joshuachin/openphoto-restore-dataset) | 5,000 clean / damaged photo pairs | Training and testing the repair |
-| [ARTeFACT](https://huggingface.co/datasets/danielaivanova/damaged-media) | 418 real damaged photos with damage masks | Training the damage detector |
+| [ARTeFACT](https://huggingface.co/datasets/danielaivanova/damaged-media) | 418 real damaged items (photographs, prints, paintings, textiles) with damage masks | Training and testing the damage detector |
 | [Real film scans](https://doi.org/10.6084/m9.figshare.21803304) | 44 damaged 4K scans with expert restorations | Real-world test set |
 | [humanface8000](https://www.kaggle.com/datasets/bharatadhikari/humanface8000) | 8,000 face pairs | Face enhancement |
 

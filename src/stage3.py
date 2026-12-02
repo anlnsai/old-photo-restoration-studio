@@ -2,7 +2,8 @@
 
 Pipeline order:  photo -> Stage 2 detector -> Stage 3 repair -> colorize (04) -> enhance (05).
 
-Stage 3 = OpenPhoto-adapted damage detector (threshold 0.7) + learned tone correction + LaMa inpainting.
+Stage 3 = damage detector fine-tuned on OpenPhoto and real damage (threshold 0.6) + learned tone correction + LaMa
+inpainting.
 
 The default is :class:`ColorPreservingRepair` (notebook 03, section 16): a color photo is changed only where damage is found,
 gray and sepia photos get tone correction + LaMa as in notebook 03, and on color photos a mask guard drops large
@@ -22,10 +23,12 @@ import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTED_DETECTOR_CKPT = ROOT / "models" / "damage_detection_unet_openphoto.pt"
+ADAPTED_DETECTOR_CKPT = ROOT / "models" / "damage_detection_unet_openphoto.pt"   # OpenPhoto-adapted (notebook 03, Section 5)
+REAL_DETECTOR_CKPT = ROOT / "models" / "damage_detection_unet_real.pt"           # + real damage, ARTeFACT (notebook 03, 16.12)
 TONE_CKPT = ROOT / "models" / "repair_tone_curve.pt"
 LAMA_CACHE = ROOT / "data" / "work" / "big-lama.pt"      # downloaded on first use (about 200 MB)
-DETECTOR_THRESHOLD = 0.7                                  # chosen on validation in notebook 03
+DETECTOR_THRESHOLD = 0.6                                  # real-damage detector; chosen on validation in notebook 03, 16.12
+ADAPTED_DETECTOR_THRESHOLD = 0.7                          # the OpenPhoto-adapted detector's threshold (notebook 03, Section 5)
 MASK_MIN_CONTRAST = None          # guard_mask: min mean local contrast of a kept region (off; notebook 03, 16.5 tested 15-30)
 MASK_MAX_AREA = 0.0005            # guard_mask (color photos): max area of a kept region, fraction of the photo (notebook 03, 16.6)
 CRACK_MAX_WIDTH = 12.0            # crack_like: max mean width (px) of a large region kept as a crack or tear (option, off; notebook 03, 16.11)
@@ -137,14 +140,26 @@ def crack_like(region: np.ndarray, lab: np.ndarray, max_width: float = None, min
     return float(np.linalg.norm(sub[r > 0].mean(0) - sub[ring].mean(0))) >= min_delta_e
 
 
+def keep_original_chroma(image: np.ndarray, toned: np.ndarray) -> np.ndarray:
+    """The lightness (Y) of ``toned`` with the chroma (Cr, Cb) of ``image``: tone correction that changes no color.
+
+    The tone network returns a gray photo; this puts the original photo's color (a sepia tint, or the colors of a
+    color photo) back on top of the corrected lightness.
+    """
+    ycc = cv2.cvtColor(image, cv2.COLOR_RGB2YCrCb)
+    ycc[..., 0] = cv2.cvtColor(toned, cv2.COLOR_RGB2YCrCb)[..., 0]
+    return cv2.cvtColor(ycc, cv2.COLOR_YCrCb2RGB)
+
+
 class ColorPreservingRepair:
     """Default repair stage: a color photo is changed only where it is damaged.
 
     * Color photos: no tone correction. LaMa fills the detected damage on the original color image and copies
       back only the masked pixels, so every pixel outside the damage mask is returned unchanged (bit for bit).
-    * Gray and sepia photos: learned tone correction on the whole photo, then LaMa inside the mask, as in
-      notebook 03 (output is gray; colorization comes next). A gray/sepia photo that is not faded (luminance
-      spread at least ``tone_max_spread``) skips the tone correction, so it too changes only where damaged.
+    * Gray and sepia photos: learned tone correction of the lightness on the whole photo, then LaMa inside the mask.
+      The photo's own chroma is kept, so a sepia print stays sepia and the repair never turns a photo gray; the
+      colorization stage adds color afterwards. A gray/sepia photo that is not faded (luminance spread at least
+      ``tone_max_spread``) skips the tone correction, so it too changes only where damaged.
     * ``fix_fading=True`` also runs the tone correction on a color photo (luminance only, the original chroma is
       kept). It changes the whole photo, so it is opt-in, per call or per instance.
     * Color photos only: a mask guard keeps small detected regions only (dust, scratches, hairs), because on real
@@ -198,16 +213,14 @@ class ColorPreservingRepair:
             base, toned = image, False
             note = "color photo: only the damaged pixels were changed"
         elif kind == "color":
-            ycc = cv2.cvtColor(image, cv2.COLOR_RGB2YCrCb)
-            ycc[..., 0] = self.tone(image)[..., 0]               # corrected luminance, original chroma
-            base, toned = cv2.cvtColor(ycc, cv2.COLOR_YCrCb2RGB), True
+            base, toned = keep_original_chroma(image, self.tone(image)), True
             note = "color photo: fading corrected on the whole photo (original colors kept), damage repaired"
         elif self.tone_max_spread is not None and luminance_spread(image) >= self.tone_max_spread and not fix_fading:
             base, toned = image, False
             note = f"{kind} photo, not faded: only the damaged pixels were changed"
         else:
-            base, toned = self.tone(image), True
-            note = f"{kind} photo: tone corrected and damage repaired (output is gray)"
+            base, toned = keep_original_chroma(image, self.tone(image)), True
+            note = f"{kind} photo: tone corrected and damage repaired (its own tint kept; colorization comes next)"
         if ratio > LARGE_MISSING_THRESHOLD:
             note += "; large missing region: result is a plausible fill, not a recovery"
         dropped = float(((np.asarray(detected) > 0) & (mask == 0)).mean())
@@ -217,8 +230,11 @@ class ColorPreservingRepair:
 
 
 def load_repair_pipeline(device: Optional[str] = None, root: Path = ROOT, keep_chroma: bool = False,
-                         mode: str = "color_preserving", fix_fading: bool = False):
+                         mode: str = "color_preserving", fix_fading: bool = False, detector: str = "real"):
     """Return the repair stage. ``.detector`` is the damage detector it uses.
+
+    ``detector="real"`` (default) is the detector fine-tuned on real damage (ARTeFACT) as well as OpenPhoto, at
+    threshold 0.6; ``detector="openphoto"`` is the earlier OpenPhoto-adapted one at 0.7 (notebook 03, section 16.12).
 
     ``mode="color_preserving"`` (default) returns :class:`ColorPreservingRepair`: color photos change only where
     damaged, gray and sepia photos get tone correction + LaMa. ``mode="shipped"`` returns the notebook-03
@@ -230,8 +246,14 @@ def load_repair_pipeline(device: Optional[str] = None, root: Path = ROOT, keep_c
     from src.tone import ToneCorrector, load_tone_net
 
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    detector = DamageDetector(checkpoint_path=root / "models" / ADAPTED_DETECTOR_CKPT.name, device=device,
-                              threshold=DETECTOR_THRESHOLD, tile_size=512, overlap=64)
+    if detector == "real":
+        ckpt, thr = REAL_DETECTOR_CKPT, DETECTOR_THRESHOLD
+    elif detector == "openphoto":
+        ckpt, thr = ADAPTED_DETECTOR_CKPT, ADAPTED_DETECTOR_THRESHOLD
+    else:
+        raise ValueError(f"unknown detector {detector!r}: use 'real' or 'openphoto'")
+    detector = DamageDetector(checkpoint_path=root / "models" / ckpt.name, device=device,
+                              threshold=thr, tile_size=512, overlap=64)
     tone = ToneCorrector(load_tone_net(root / "models" / TONE_CKPT.name, device=device), device=device)
     lama = LamaInpainter(root / "data" / "work" / LAMA_CACHE.name, device=device)
     if mode == "color_preserving":

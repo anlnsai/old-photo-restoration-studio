@@ -16,12 +16,14 @@ models/*
 !models/repair_wan_mapping_finetuned.part*.pt
 !models/repair_tone_curve*.pt
 !models/damage_detection_unet_openphoto.pt
+!models/damage_detection_unet_real.pt
 *.pth
 *.pt
 !models/damage_detection_unet.pt
 !models/repair_wan_mapping_finetuned.part*.pt
 !models/repair_tone_curve*.pt
 !models/damage_detection_unet_openphoto.pt
+!models/damage_detection_unet_real.pt
 *.ckpt
 
 # Secrets

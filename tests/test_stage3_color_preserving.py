@@ -1,5 +1,6 @@
-"""ColorPreservingRepair: a color photo changes only where it is damaged; gray and sepia photos keep the
-notebook-03 path (tone correction + inpainting); fix_fading is opt-in. Fakes stand in for the models."""
+"""ColorPreservingRepair: a color photo changes only where it is damaged; gray and sepia photos get tone correction
+of the lightness + inpainting and keep their own tint (the repair never turns a photo gray); fix_fading is opt-in.
+Fakes stand in for the models."""
 import numpy as np
 
 from src.stage3 import ColorPreservingRepair, guard_mask
@@ -177,3 +178,23 @@ def test_mask_dilation_covers_the_outline():
     rep = make(m, mask_dilate=2)
     rep.restore(im)
     assert rep.last_info["mask"].sum() > 3 * m.sum() and rep.last_info["mask"][m > 0].all()
+
+
+def sepia_photo(seed=2):
+    rng = np.random.default_rng(seed)
+    g = rng.integers(40, 160, (48, 48)).astype(np.float32)
+    return np.clip(np.stack([g * 1.0 + 30, g * 0.85 + 15, g * 0.6], -1), 0, 255).astype(np.uint8)
+
+
+def test_sepia_photo_keeps_its_tint_after_tone_correction():
+    """The tone network returns gray; the repair puts the photo's own chroma back, so sepia stays sepia."""
+    import cv2
+
+    im, m = sepia_photo(), scratch_mask()
+    rep = make(m, tone_max_spread=None)
+    out = rep.restore(im)
+    assert rep.last_info["kind"] == "sepia" and rep.last_info["tone_corrected"] is True
+    ycc_in, ycc_out = cv2.cvtColor(im, cv2.COLOR_RGB2YCrCb), cv2.cvtColor(out, cv2.COLOR_RGB2YCrCb)
+    keep = m == 0
+    assert np.abs(ycc_out[..., 1:][keep].astype(int) - ycc_in[..., 1:][keep]).max() <= 2       # same chroma
+    assert (out[..., 0].astype(int) - out[..., 2])[keep].mean() > 20                           # still warm, not gray
