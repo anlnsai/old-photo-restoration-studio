@@ -21,7 +21,7 @@ from src.gpu import free_gpu, is_oom
 
 log = logging.getLogger("colorizer")
 
-DEFAULT_MODEL_ID = "piddnad/ddcolor_modelscope"   # memory fallback: "piddnad/ddcolor_paper_tiny"
+DEFAULT_MODEL_ID = "piddnad/ddcolor_artistic"   # selected in notebook 04, section 7b; memory fallback: "piddnad/ddcolor_paper_tiny"
 DEFAULT_INPUT_SIZE = 512
 
 # Skip-rule thresholds (Lab chroma / hue spread). First guesses; tuned in notebook 04.
@@ -77,9 +77,14 @@ def to_sepia(rgb: np.ndarray) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------- model
-# The weights are pinned so every run uses the same checkpoint (Hugging Face revision of piddnad/ddcolor_modelscope,
-# 2024-01-29). The code that defines the network is the DDColor repository at commit 2adb63f (2026-01-18).
-DDCOLOR_REVISION = "060f67494e31883a4b13cb27f889f3154847ada4"
+# The weights are pinned so every run uses the same checkpoint (Hugging Face revisions of the two DDColor checkpoints
+# compared in notebook 04; piddnad/ddcolor_modelscope is from 2024-01-29). The code that defines the network is the
+# DDColor repository at commit 2adb63f (2026-01-18).
+DDCOLOR_REVISIONS = {
+    "piddnad/ddcolor_artistic": "aa10f72fffc89a6658e37b48556050b4d9a26f63",
+    "piddnad/ddcolor_modelscope": "060f67494e31883a4b13cb27f889f3154847ada4",
+}
+DDCOLOR_REVISION = DDCOLOR_REVISIONS[DEFAULT_MODEL_ID]          # the default checkpoint's revision
 DDCOLOR_REPO_COMMIT = "2adb63f"
 
 
@@ -117,7 +122,7 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
 
     repo = model_id if os.path.isdir(model_id) or "/" in model_id else f"piddnad/{model_id}"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    pinned = {"revision": DDCOLOR_REVISION} if repo == DEFAULT_MODEL_ID else {}      # only the default checkpoint is pinned
+    pinned = {"revision": DDCOLOR_REVISIONS[repo]} if repo in DDCOLOR_REVISIONS else {}      # both compared checkpoints are pinned
     model = DDColorHF.from_pretrained(repo, **pinned).to(device).eval()
     return ColorizationPipeline(model, input_size=input_size, device=device)
 

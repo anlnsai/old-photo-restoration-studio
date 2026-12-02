@@ -93,8 +93,11 @@ def test_default_weights_are_pinned():
 
     from src.colorization import DDCOLOR_REVISION, DDCOLOR_REPO_COMMIT, DEFAULT_MODEL_ID
 
-    assert DEFAULT_MODEL_ID == "piddnad/ddcolor_modelscope"
-    assert re.fullmatch(r"[0-9a-f]{40}", DDCOLOR_REVISION) and DDCOLOR_REVISION.startswith("060f6749")
+    from src.colorization import DDCOLOR_REVISIONS
+
+    assert DEFAULT_MODEL_ID == "piddnad/ddcolor_artistic"
+    assert re.fullmatch(r"[0-9a-f]{40}", DDCOLOR_REVISION) and DDCOLOR_REVISION.startswith("aa10f72f")
+    assert DDCOLOR_REVISIONS["piddnad/ddcolor_modelscope"].startswith("060f6749")
     assert DDCOLOR_REPO_COMMIT == "2adb63f"
 
 

@@ -73,7 +73,9 @@ def load_openphoto_split(
         data = np.load(npz_path)
         pristine, damaged, ids = data["pristine"], data["damaged"], data["ids"]
     else:
-        ds = load_dataset(HF_REPO_ID, split=hf_split, cache_dir=str(cache_dir) if cache_dir else None)
+        # Fetch only the requested split's files (the test split is ~0.4 GB, the train split ~4 GB).
+        ds = load_dataset(HF_REPO_ID, data_files={hf_split: f"data/{hf_split}-*.parquet"}, split=hf_split,
+                          cache_dir=str(cache_dir) if cache_dir else None)
         n = len(ds)
         pristine = np.empty((n, size, size, 3), dtype=np.uint8)
         damaged = np.empty((n, size, size, 3), dtype=np.uint8)
