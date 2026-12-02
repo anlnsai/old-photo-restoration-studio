@@ -72,6 +72,16 @@ This folder stores trained model weights and checkpoints for the restoration pip
 
 ---
 
+### `damage_detection_unet_real.pt` (photo repair, notebook 03 section 16.12; the default detector)
+* **What it is:** `damage_detection_unet_openphoto.pt` fine-tuned further on real damage (ARTeFACT, hand-drawn masks) together with OpenPhoto. The earlier checkpoints and notebook 02 are unchanged.
+* **Why:** the OpenPhoto-adapted detector finds about 6% of the hand-marked tears and losses on held-out real photographs.
+* **Training:** half of the 256 x 256 crops from 2,000 OpenPhoto training photos (reference masks), half from 334 ARTeFACT items (classes material loss, peel, dust, scratch, hair, dirt, fold, cracks, puncture), random scale 0.5 to 1; BCE (positive weight capped at 3) + Dice; AdamW 3e-4 with OneCycle, 12 epochs on a Colab L4; epoch 12 kept. Code: `src/detector_finetune.py` (`finetune_detector_mixed`), `src/data/artefact.py`.
+* **Threshold:** 0.6, chosen on validation (42 ARTeFACT items and 150 OpenPhoto photos).
+* **Test results:** 42 held-out ARTeFACT items: recall of large damage 0.153 (earlier detector 0.065), precision 0.298 (0.172); 8 held-out photographs: 0.215 (0.064). OpenPhoto test: recall 0.639, precision 0.572, IoU 0.433 (0.474); repair PSNR 20.43 dB (20.45).
+* **Loading:** `load_repair_pipeline()` (default `detector="real"`); `detector="openphoto"` loads the earlier one.
+
+---
+
 ### `repair_tone_curve.pt` (photo repair, notebook 03)
 * **What it is:** a small CNN (`ToneCurveNet`, about 0.6M parameters, stored in fp16) that predicts a monotone 16-knot tone curve from 128 x 128 thumbnails of the photo's luminance and saturation. The curve is applied to the full-resolution luminance, which removes fading, sepia casts and contrast loss without touching structure.
 * **Training:** OpenPhoto Restore train split; L1 loss against the clean luminance; AdamW with cosine schedule, 40 epochs, seeds 42, 123 and 999. Shipped seed **42** (validation PSNR_Y 28.32 dB). Code: `src/tone.py`.

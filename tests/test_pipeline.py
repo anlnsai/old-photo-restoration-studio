@@ -102,3 +102,43 @@ def test_repair_options_are_forwarded_and_repaired_mask_is_shown():
                                      repair_large_damage=True)
     assert seen == {"fix_fading": True, "large": True}
     assert out["mask"].sum() == 0                                   # the mask the repair used, not the raw detection
+
+
+def test_colorizer_gets_the_repair_stages_class_of_the_photo():
+    seen = {}
+
+    class Rep:
+        last_info = {}
+
+        def restore(self, im, mask=None, fix_fading=None, repair_large_damage=False):
+            self.last_info = {"kind": "color", "mask_ratio": 0.0, "note": ""}
+            return im
+
+    class Col:
+        last_info = {}
+
+        def colorize(self, im, kind=None):
+            seen["kind"] = kind
+            self.last_info = dict(ran=False, kind=kind, reason="photo already has color")
+            return im
+
+    Pipeline(None, Rep(), Col()).run(np.zeros((8, 8, 3), np.uint8), ["repair", "colorize"])
+    assert seen["kind"] == "color"
+    Pipeline(None, Rep(), Col()).run(np.zeros((8, 8, 3), np.uint8), ["colorize"])     # repair off: classified later
+    assert seen["kind"] is None
+
+
+def test_marked_damage_is_forwarded_to_the_repair():
+    seen = {}
+
+    class Rep:
+        last_info = {}
+
+        def restore(self, im, mask=None, fix_fading=None, repair_large_damage=False, marked=None):
+            seen["marked"] = marked
+            self.last_info = {"mask_ratio": 0.0, "note": ""}
+            return im
+
+    mark = np.ones((8, 8), bool)
+    Pipeline(None, Rep()).run(np.zeros((8, 8, 3), np.uint8), ["repair"], marked=mark)
+    assert seen["marked"] is mark

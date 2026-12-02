@@ -1,0 +1,9 @@
+set,stage,run,psnr,ssim,lpips,delta_e,better_than_input_pct
+film scans (22 held out),repair,guard on all photos (as evaluated above),37.082,0.97,0.067,0.536,0
+film scans (22 held out),repair,guard on color photos only (default now),37.082,0.97,0.067,0.536,0
+film scans (22 held out),repair + colorize,guard on all photos (as evaluated above),37.082,0.97,0.067,0.536,0
+film scans (22 held out),repair + colorize,guard on color photos only (default now),37.082,0.97,0.067,0.536,0
+OpenPhoto test (497),repair,guard on all photos (as evaluated above),20.471,0.826,0.325,11.758,57
+OpenPhoto test (497),repair,guard on color photos only (default now),20.842,0.828,0.313,11.689,61
+OpenPhoto test (497),repair + colorize,guard on all photos (as evaluated above),20.53,0.809,0.301,12.375,59
+OpenPhoto test (497),repair + colorize,guard on color photos only (default now),20.856,0.81,0.288,12.354,61

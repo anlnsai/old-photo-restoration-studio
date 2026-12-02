@@ -141,9 +141,13 @@ class Colorizer:
         self.last_info: dict = {}
 
     @torch.inference_mode()
-    def colorize(self, image: np.ndarray, force: bool = False) -> np.ndarray:
-        """image: H x W x 3 uint8 RGB. Returns uint8 RGB of the same size."""
-        kind = classify_color(image)
+    def colorize(self, image: np.ndarray, force: bool = False, kind: Optional[str] = None) -> np.ndarray:
+        """image: H x W x 3 uint8 RGB. Returns uint8 RGB of the same size.
+
+        ``kind`` ('gray', 'sepia' or 'color') is the class of the original photo when the caller already knows it
+        (the pipeline passes the repair stage's decision), so a color photo is never colorized because its repaired
+        version happens to fall on the other side of a threshold. Without it the photo is classified here."""
+        kind = kind or classify_color(image)
         if not self.enabled:
             self.last_info = dict(ran=False, kind=kind, reason="colorization switched off")
         elif kind == "color" and not force:

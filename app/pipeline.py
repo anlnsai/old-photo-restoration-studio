@@ -50,12 +50,14 @@ class Pipeline:
         self.load_errors: list = []
 
     def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
-            face_weight: Optional[float] = None, fix_fading: bool = False, repair_large_damage: bool = False) -> Dict:
+            face_weight: Optional[float] = None, fix_fading: bool = False, repair_large_damage: bool = False,
+            marked: Optional[np.ndarray] = None) -> Dict:
         """Run the enabled stages in order and return every intermediate image plus a log.
 
         ``fix_fading=True`` lets the repair stage correct fading on a color photo too (it then changes the whole
         photo); by default a color photo is changed only where damage was found. ``repair_large_damage=True`` also
-        repairs large detected regions (tears, stains), which the repair stage skips by default."""
+        repairs large detected regions (tears, stains), which the repair stage skips by default. ``marked`` is damage the user
+        painted (H x W, nonzero = damaged): it is always repaired, whatever the detector found."""
         out: Dict = {"input": image, "mask": None, "log": list(self.load_errors)}
         log = out["log"]
         mask = None
@@ -75,7 +77,11 @@ class Pipeline:
             if self.restorer is None:
                 missing("repair")
             else:
-                if "fix_fading" in inspect.signature(self.restorer.restore).parameters:
+                params = inspect.signature(self.restorer.restore).parameters
+                if "marked" in params:
+                    image = self.restorer.restore(image, mask, fix_fading=fix_fading, repair_large_damage=repair_large_damage,
+                                                  marked=marked)
+                elif "fix_fading" in params:
                     image = self.restorer.restore(image, mask, fix_fading=fix_fading, repair_large_damage=repair_large_damage)
                 else:                                               # restorers without the option (older stages, fakes)
                     image = self.restorer.restore(image, mask)
@@ -90,7 +96,11 @@ class Pipeline:
             if self.colorizer is None:
                 missing("colorize")
             else:
-                image = self.colorizer.colorize(image)
+                kind = (getattr(self.restorer, "last_info", {}) or {}).get("kind") if "repair" in stages else None
+                if kind and "kind" in inspect.signature(self.colorizer.colorize).parameters:
+                    image = self.colorizer.colorize(image, kind=kind)       # the repair's class of the original photo
+                else:
+                    image = self.colorizer.colorize(image)
                 info = self.colorizer.last_info
                 log.append(f"colorize: {'ran' if info['ran'] else 'skipped'} ({info['reason']}); "
                            "colors are a plausible guess, not the true colors" if info["ran"]
@@ -106,7 +116,8 @@ class Pipeline:
                 image = self.enhancer.enhance(image)
                 info = self.enhancer.last_info
                 log.append(f"enhance: {info.get('face_step', info.get('reason', ''))}; "
-                           f"scale {info.get('outscale', 1):.2f}x" + ("; faces are AI-restored" if info.get("faces_restored") else "") + (f"; {info['note']}" if info.get("note") else "") if info.get("ran")
+                           f"scale {info.get('outscale', 1):.2f}x" + ("; colors kept from its input" if info.get("preserve_color") else "")
+                           + ("; faces are AI-restored" if info.get("faces_restored") else "") + (f"; {info['note']}" if info.get("note") else "") if info.get("ran")
                            else f"enhance: skipped ({info.get('reason', '')})")
         out["output"] = image
         return out

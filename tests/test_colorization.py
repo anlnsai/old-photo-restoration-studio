@@ -96,3 +96,13 @@ def test_default_weights_are_pinned():
     assert DEFAULT_MODEL_ID == "piddnad/ddcolor_modelscope"
     assert re.fullmatch(r"[0-9a-f]{40}", DDCOLOR_REVISION) and DDCOLOR_REVISION.startswith("060f6749")
     assert DDCOLOR_REPO_COMMIT == "2adb63f"
+
+
+def test_kind_from_the_caller_decides(color_image):
+    """The pipeline passes the repair stage's class of the original photo: 'color' is never colorized."""
+    fake = FakePipeline()
+    c = Colorizer(fake)
+    out = c.colorize(to_gray(color_image), kind="color")
+    assert fake.calls == 0 and not c.last_info["ran"] and c.last_info["kind"] == "color"
+    c.colorize(to_gray(color_image), kind="sepia")
+    assert fake.calls == 1 and c.last_info["ran"]
