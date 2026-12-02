@@ -13,7 +13,7 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 |---|---|---|---|
 | 1 | Detect damage | U-Net (Wan et al., 2020), adapted to OpenPhoto | Finds scratches, dust, cracks and tears |
 | 2 | Repair | Learned tone correction + LaMa inpainting | Fills the damage; corrects fading on gray and sepia photos |
-| 3 | Colorize | DDColor, half strength | Adds color to gray and sepia photos; skips photos already in color |
+| 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 | Adds color to gray and sepia photos; skips photos already in color |
 | 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration |
 
 **A color photo is changed only where it is damaged.** Every other pixel comes back exactly as it was, and a test checks this. Two options in the app change that: *fix fading* (also corrects fading on color photos) and *repair large damage* (tears and stains, which are skipped by default because the detector also flags text and edges on real scans).
@@ -69,7 +69,7 @@ On all 44 real film scans the full pipeline with the default repair scores 34.6 
 
 **Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.40 and F1 0.52, against 0.13 for the original U-Net and 0.08 for an OpenCV threshold.
 
-**Colorization** (notebook 04): half-strength DDColor lowers ΔE from 15.6 to 12.1 against full strength. DeOldify gives similar LPIPS with more muted colors but is about four times slower. Three ideas from a separate DDColor session's notes (crack removal before colorizing, a chroma clamp, the `ddcolor_artistic` checkpoint) were tested in section 7e and none beat the shipped setup; the DDColor weights are pinned to revision `060f6749`.
+**Colorization** (notebook 04): `ddcolor_modelscope` with its color scaled by `chroma_scale = 0.5` lowers ΔE from 15.6 to 12.1 compared with `chroma_scale = 1.0`. Three ideas from a separate DDColor session's notes (crack removal before colorizing, a chroma clamp, the `ddcolor_artistic` checkpoint) were tested in section 7e and none beat the current default; the `ddcolor_modelscope` weights are pinned to revision `060f6749`.
 
 </details>
 
