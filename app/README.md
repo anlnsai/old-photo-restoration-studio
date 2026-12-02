@@ -4,7 +4,7 @@ Gradio demo for Hugging Face Spaces: upload a photo, choose the stages to run, c
 
 | File | Contents |
 |---|---|
-| `app.py` | Gradio interface: upload, stage checkboxes, *fix fading* and *repair large damage* options, face-restoration strength slider, stage-by-stage gallery, log of what ran, download button |
+| `app.py` | Gradio interface: upload with a brush to paint over tears and cracks (painted damage is always repaired), stage checkboxes, *fix fading* and *repair every detected region* options, face-restoration strength slider, stage-by-stage gallery, log of what ran, download button |
 | `pipeline.py` | `Pipeline.run()` / `run_pipeline()`: runs detect, repair, colorize, enhance in order and returns every intermediate image plus a log. Also `prepare_image()` (EXIF rotation, alpha flattened on white, RGB) |
 | `requirements.txt` | Packages shared by Spaces and the Colab notebooks (lower bounds for now; freeze after the first full Colab run) |
 
@@ -17,7 +17,7 @@ The stage code is in `src/`:
 | Enhance | `src/enhancement.py` | Ashok |
 | Metrics | `src/metrics.py` | shared |
 
-**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a color photo changed only where it is damaged, or a repaired gray photo for gray and sepia inputs, which colorization then colors; enhancement upscales the result.
+**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a color photo changed only where it is damaged, or a repaired gray photo for gray and sepia inputs. The pipeline passes the repair stage's color class of the original photo to colorization, which colors only gray and sepia photos; enhancement upscales the result and keeps the colors it receives.
 
 Any stage can be replaced by an object with `predict(image) -> mask` (detector) or `restore(image, mask) -> image` (repair). A stage that fails to load (missing package or weights) is skipped and the reason is shown in the log.
 

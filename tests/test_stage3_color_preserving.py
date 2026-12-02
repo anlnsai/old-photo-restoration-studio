@@ -141,3 +141,39 @@ def test_gray_photo_gets_large_damage_repaired_by_default():
     rep = make(m, mask_max_area=0.01)
     rep.restore(im)
     assert rep.last_info["mask"].sum() == m.sum()                  # the guard applies to color photos only
+
+
+def test_damage_the_user_marks_is_always_repaired():
+    """A large blob the guard drops on a color photo is repaired when the user paints it in the app."""
+    im, m = color_photo(), np.zeros((48, 48), np.uint8)
+    m[8:40, 8:40] = 1                                                # large, square: not crack-like, guard drops it
+    rep = make(m, mask_max_area=0.01)
+    rep.restore(im)
+    assert rep.last_info["mask"].sum() == 0
+    rep.restore(im, marked=m)
+    assert rep.last_info["mask"].sum() == m.sum()
+
+
+def test_keep_cracks_option_keeps_a_crack_like_region():
+    """keep_cracks (an option): a long thin bright crack larger than the size limit is kept; a large blob that matches its surroundings is not."""
+    import cv2
+
+    rng = np.random.default_rng(0)
+    im = cv2.GaussianBlur(rng.integers(0, 255, (256, 256, 3), dtype=np.uint8), (0, 0), 6)
+    im = cv2.normalize(im, None, 30, 120, cv2.NORM_MINMAX)
+    crack = np.zeros((256, 256), np.uint8)
+    pts = np.array([[0, 60], [90, 100], [180, 80], [255, 140]])
+    cv2.polylines(crack, [pts], False, 1, 4)
+    cv2.polylines(im, [pts], False, (235, 230, 215), 4)
+    blob = np.zeros_like(crack); blob[150:230, 30:120] = 1
+    kept = guard_mask(crack | blob, im, keep_cracks=True)
+    assert (kept & crack).sum() == crack.sum() and (kept & blob).sum() == 0
+    assert (guard_mask(crack | blob, im) & crack).sum() == 0                         # the default size-only rule drops it
+
+
+def test_mask_dilation_covers_the_outline():
+    im, m = gray_photo(), np.zeros((48, 48), np.uint8)
+    m[24, 10:30] = 1
+    rep = make(m, mask_dilate=2)
+    rep.restore(im)
+    assert rep.last_info["mask"].sum() > 3 * m.sum() and rep.last_info["mask"][m > 0].all()

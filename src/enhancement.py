@@ -65,6 +65,29 @@ def load_models(model_dir: str = "models", tile: int = 0, half: bool = True, dow
     return upsampler, face
 
 
+def keep_colors(enhanced: np.ndarray, source: np.ndarray, keep_tone: bool = True) -> np.ndarray:
+    """Give an enhanced (upscaled) photo the colors of the photo it was made from.
+
+    Both are uint8 RGB; ``enhanced`` may be larger. Works in Lab: the color channels ``a`` and ``b`` are taken
+    from a bicubic resize of ``source``, so Real-ESRGAN and GFPGAN cannot shift hue or saturation. The lightness
+    ``L`` is the enhanced one (that is where the added detail is); with ``keep_tone=True`` its coarse part (a
+    Gaussian blur about one source pixel wide) is replaced by the source's, so only fine detail is added and the
+    brightness and contrast of each region stay as they were.
+    """
+    h, w = enhanced.shape[:2]
+    ref = source if source.shape[:2] == (h, w) else cv2.resize(source, (w, h), interpolation=cv2.INTER_CUBIC)
+    lab_e = cv2.cvtColor(enhanced.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    lab_r = cv2.cvtColor(ref.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    out = lab_r.copy()
+    L = lab_e[..., 0]
+    if keep_tone:
+        sigma = max(1.0, h / source.shape[0])
+        L = L - cv2.GaussianBlur(L, (0, 0), sigma) + cv2.GaussianBlur(lab_r[..., 0], (0, 0), sigma)
+    out[..., 0] = np.clip(L, 0, 100)
+    rgb = cv2.cvtColor(out, cv2.COLOR_LAB2RGB)
+    return np.clip(rgb * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+
 # Half Real-ESRGAN, half bicubic: better PSNR and SSIM than full strength on both test types, and LPIPS close to
 # the best (notebook 05, section 7c).
 DEFAULT_DETAIL = 0.5
@@ -78,14 +101,19 @@ class Enhancer:
     * Each restored face is blended with the unrestored face at ``face_weight``
       (1.0 = fully restored, 0.0 = untouched) to limit identity drift.
     * ``detail`` mixes the Real-ESRGAN result with a plain bicubic resize (1.0 = Real-ESRGAN only, 0.0 = bicubic).
+    * ``preserve_color`` (default on) keeps the input's colors: hue and saturation come from the input, and only
+      fine detail is added to the lightness (see ``keep_colors``). A color photo, or a colorized one, leaves this
+      stage with the colors it came in with.
     * On GPU out-of-memory the tile size is halved and the run retried.
 
     ``last_info`` records faces found, restored and skipped, the scale used and the face step.
     """
 
     def __init__(self, upsampler, gfpgan, scale: float = 4.0, face_weight: float = 0.7,
-                 enabled: bool = True, restore_faces: bool = True, detail: float = DEFAULT_DETAIL):
+                 enabled: bool = True, restore_faces: bool = True, detail: float = DEFAULT_DETAIL,
+                 preserve_color: bool = True, preserve_tone: bool = True):
         self.up, self.g = upsampler, gfpgan
+        self.preserve_color, self.preserve_tone = preserve_color, preserve_tone
         self.scale, self.face_weight, self.detail = scale, face_weight, detail
         self.enabled, self.restore_faces = enabled, restore_faces
         self.last_info: dict = {}
@@ -116,9 +144,6 @@ class Enhancer:
     @torch.inference_mode()
     def enhance(self, image: np.ndarray) -> np.ndarray:
         """image: H x W x 3 uint8 RGB. Returns uint8 RGB, up to ``scale`` times larger."""
-        from basicsr.utils import img2tensor, tensor2img
-        from torchvision.transforms.functional import normalize
-
         h, w = image.shape[:2]
         if not self.enabled:
             self.last_info = dict(ran=False, reason="enhancement switched off")
@@ -136,6 +161,9 @@ class Enhancer:
         info["detail"] = self.detail
 
         if self.restore_faces:
+            from basicsr.utils import img2tensor, tensor2img          # only needed for the face step
+            from torchvision.transforms.functional import normalize
+
             fh = self.g.face_helper
             device = next(self.g.gfpgan.parameters()).device
             fh.clean_all()
@@ -170,9 +198,13 @@ class Enhancer:
                 info["face_step"] = f"restored {len(keep)} face(s)"
             fh.clean_all()
 
+        out = cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
+        if self.preserve_color:
+            out = keep_colors(out, image, keep_tone=self.preserve_tone)
+        info["preserve_color"] = self.preserve_color
         if self.last_note:
             info["note"] = self.last_note
         free_gpu()
         log.info("%s", info)
         self.last_info = info
-        return cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
+        return out

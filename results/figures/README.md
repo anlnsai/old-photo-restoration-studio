@@ -56,3 +56,10 @@ This directory holds exported diagnostic visualizations, inference figures, and 
 ### `app_full_pipeline_examples.png`
 * **Stage:** the whole app (`app/app.py`, all four stages), shown at the top of the main README
 * **Contents:** input and app output for a gray OpenPhoto test photo with a crack (#251), a damaged sepia print and a color portrait print from ARTeFACT, and a held-out color film scan. Gray and sepia photos are repaired and colorized; color photos keep their colors and change only where damage was detected.
+
+---
+
+### `marked_damage_examples.png`
+* **Stage:** photo repair (notebook `03_repair`, section 16.11)
+* **Contents:** the automatic repair next to the repair with the damage marked, as a user would paint it in the app. Rows 1 to 3: OpenPhoto color test photos #409, #117 and #25 (the three with visible damage where marking gains most inside the damage; the reference mask stands in for the user's strokes). Row 4: a real damaged glass negative from ARTeFACT, marked with its hand-drawn tear, crack and loss annotation (no clean original exists). Columns: damaged photo, the pixels the automatic repair changed (red), the automatic result, the result with the damage marked, and the clean original (or the marked and detected damage in blue).
+* **Reading it:** the size rule leaves the cracks on these color photos; once marked they are filled completely. Best cases, not typical results.

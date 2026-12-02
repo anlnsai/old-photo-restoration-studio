@@ -12,11 +12,13 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 | # | Stage | Model | What it does |
 |---|---|---|---|
 | 1 | Detect damage | U-Net (Wan et al., 2020), adapted to OpenPhoto | Finds scratches, dust, cracks and tears |
-| 2 | Repair | Learned tone correction + LaMa inpainting | Fills the damage; corrects fading on gray and sepia photos |
+| 2 | Repair | Learned tone correction + LaMa inpainting | Fills the detected damage and anything painted over in the app; corrects fading on gray and sepia photos |
 | 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 (compared with `ddcolor_artistic` and `SIGGRAPH17`) | Adds color to gray and sepia photos; skips photos already in color |
-| 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration |
+| 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration, keeping the input's colors |
 
-**A color photo is changed only where it is damaged.** Every other pixel comes back exactly as it was, and a test checks this. Gray and sepia photos are repaired fully, cracks and tears included. Two options in the app change the color-photo behavior: *fix fading* (also corrects fading) and *repair large damage* (tears and stains, skipped on color photos by default because the detector also flags text and edges on real color scans).
+**A color photo keeps its colors from input to output.** The repair changes it only where it is damaged (every other pixel comes back exactly as it was, and a test checks this), the colorizer skips it, and the enhancement keeps the hue, saturation and tone it receives, adding only fine detail. Gray and sepia photos are repaired over everything the detector finds, then colorized.
+
+**Tears and large cracks: paint over them.** The input photo in the app has a brush; whatever you paint is always repaired, completely, on any photo. The detector finds most synthetic damage but only about 11% of the tears and losses on real damaged photos, and on real color scans most of its large detections are edges and text, so large detected regions are skipped on color photos unless marked (notebook 03, section 16.11). Two more options: *fix fading* (also corrects fading on color photos) and *repair every detected region* on color photos.
 
 ## Results at a glance
 
@@ -29,7 +31,7 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 | **Color-preserving repair (default)** | 20.84 dB | 37.08 dB |
 
 - **On synthetic damage the learned repair works.** On luminance it improves the damaged photo by +7.1 dB (95% CI +6.4 to +7.7), while classical OpenCV repair makes photos worse. The default gives up some of that to leave color photos untouched; with *fix fading* on, faded color photos score 22.29 dB.
-- **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector was trained on synthetic damage and is the main limit.
+- **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector was trained on synthetic damage and is the main limit: on real damaged photos (ARTeFACT) it finds about 11% of the hand-marked tears and losses. Damage marked with the brush is repaired completely.
 - **Colorization and enhancement improve how photos look to the metrics (LPIPS 0.275 to 0.232), but not their color accuracy.** The colors are a plausible guess (ΔE rises from 8.9 to 10.7), and no user study was run.
 
 <details>
@@ -67,11 +69,15 @@ On OpenPhoto's faded color photos, the *fix fading* option scores 22.29 dB again
 
 The full pipeline improves on the damaged input with confidence on PSNR (+2.9 dB, 95% CI +1.0 to +4.7) and on LPIPS (+0.052, CI +0.020 to +0.085); colorization and enhancement raise ΔE compared with repair only, because the colors are a plausible guess.
 
-On all 44 real film scans the full pipeline with the default repair scores 34.4 dB (damaged scan 41.6 dB); the repair alone scores 38.0 dB (`results/tables/s6_film_scans_color_preserving_summary.csv`).
+On all 44 real film scans the full pipeline with the default repair scores 34.4 dB (damaged scan 41.6 dB); the repair alone scores 38.0 dB (`results/tables/s6_film_scans_color_preserving_summary.csv`). These pipeline numbers predate the color-keeping enhancement below.
 
 **Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.38 and F1 0.51, against 0.14 for the original U-Net and 0.09 for an OpenCV threshold.
 
 **Colorization** (notebook 04; the 39 local test photos, repaired by the default repair, sorted into color 20, gray 10 and sepia 9; only gray and sepia photos are colorized, 19 photos): three colorizers are compared, `ddcolor_modelscope`, `ddcolor_artistic` and `SIGGRAPH17`. Against the repaired photo without colorization (ΔE 9.26, LPIPS 0.277), `ddcolor_modelscope` scores ΔE 11.09 and LPIPS 0.249 and `ddcolor_artistic` 10.99 and 0.251, so both DDColor checkpoints look closer to the original but have a larger color error; SIGGRAPH17 scores 12.07 and 0.281 and improves neither. The two DDColor checkpoints are about equal (`ddcolor_modelscope` is the best of the three on LPIPS for 10 of the 19 photos, `ddcolor_artistic` for 7). All three are best with muted color: at full strength DDColor is worse than gray on LPIPS, so `ddcolor_modelscope` keeps `chroma_scale = 0.5`. The `ddcolor_modelscope` weights are pinned to revision `060f6749`.
+
+**Enhancement** (notebook 05, section 7e): keeping the input's colors and tone (`preserve_color=True`, default) lowers the color change that Real-ESRGAN and GFPGAN add from ΔE 1.72 to 0.92 and raises PSNR against the clean photo from 28.54 to 28.93 dB on 80 color test photos (128 → 512 px), with the same LPIPS (0.234).
+
+**Large cracks and tears** (notebook 03, section 16.11): on 205 color test photos, marking the damage raises PSNR inside it from 17.16 to 18.56 dB. On 35 real damaged photographs from ARTeFACT the detector finds 11% of the hand-marked tears and losses; no width, contrast or color test separated real cracks from false detections well enough to repair large regions on color photos automatically.
 
 </details>
 
