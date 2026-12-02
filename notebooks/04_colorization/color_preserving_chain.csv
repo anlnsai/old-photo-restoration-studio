@@ -1,4 +1,0 @@
-variant,dE,lpips,colorfulness
-damaged input (no repair),12.027,0.276,19.191
-notebook-03 repair -> colorize,11.038,0.252,20.818
-color-preserving repair -> colorize,11.281,0.253,23.545

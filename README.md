@@ -13,7 +13,7 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 |---|---|---|---|
 | 1 | Detect damage | U-Net (Wan et al., 2020), adapted to OpenPhoto | Finds scratches, dust, cracks and tears |
 | 2 | Repair | Learned tone correction + LaMa inpainting | Fills the damage; corrects fading on gray and sepia photos |
-| 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 | Adds color to gray and sepia photos; skips photos already in color |
+| 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 (compared with `ddcolor_artistic` and `SIGGRAPH17`) | Adds color to gray and sepia photos; skips photos already in color |
 | 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration |
 
 **A color photo is changed only where it is damaged.** Every other pixel comes back exactly as it was, and a test checks this. Two options in the app change that: *fix fading* (also corrects fading on color photos) and *repair large damage* (tears and stains, which are skipped by default because the detector also flags text and edges on real scans).
@@ -69,7 +69,7 @@ On all 44 real film scans the full pipeline with the default repair scores 34.6 
 
 **Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.40 and F1 0.52, against 0.13 for the original U-Net and 0.08 for an OpenCV threshold.
 
-**Colorization** (notebook 04, 40 test photos, 27 with color originals): `ddcolor_modelscope` with its color scaled by `chroma_scale = 0.5` lowers ΔE from 14.1 to 11.0 and LPIPS from 0.304 to 0.252 compared with `chroma_scale = 1.0`; it beats leaving the photo gray on LPIPS (0.252 against 0.278) but not on ΔE (11.0 against 9.1). Colorizing the Stage 3 output scores worse than colorizing the clean gray original (ΔE 11.0 against 9.9, LPIPS 0.252 against 0.146), and section 7g shows why: even a perfect damage mask only brings LPIPS to 0.245, so the gap comes from global degradation (blur, noise, contrast), not from masked damage; a different detector threshold, softer tone correction, averaging `ddcolor_modelscope` with `ddcolor_artistic` (ΔE 10.7, LPIPS 0.245, small and not significant on the color originals) and mixing in the damaged photo's tint did not close it. Three ideas from a separate DDColor session's notes (crack removal before colorizing, a chroma clamp, the `ddcolor_artistic` checkpoint) were tested in section 7h and none beat the current default; the `ddcolor_modelscope` weights are pinned to revision `060f6749`.
+**Colorization** (notebook 04; the 39 local test photos, repaired by the default repair, sorted into color 20, gray 10 and sepia 9; only gray and sepia photos are colorized, 19 photos): three colorizers are compared, `ddcolor_modelscope`, `ddcolor_artistic` and `SIGGRAPH17`. Against the repaired photo without colorization (ΔE 9.26, LPIPS 0.277), `ddcolor_modelscope` scores ΔE 11.09 and LPIPS 0.249 and `ddcolor_artistic` 10.99 and 0.251, so both DDColor checkpoints look closer to the original but have a larger color error; SIGGRAPH17 scores 12.07 and 0.281 and improves neither. The two DDColor checkpoints are about equal (`ddcolor_modelscope` is the best of the three on LPIPS for 10 of the 19 photos, `ddcolor_artistic` for 7). All three are best with muted color: at full strength DDColor is worse than gray on LPIPS, so `ddcolor_modelscope` keeps `chroma_scale = 0.5`. The `ddcolor_modelscope` weights are pinned to revision `060f6749`.
 
 </details>
 

@@ -86,3 +86,7 @@ This folder stores trained model weights and checkpoints for the restoration pip
   pipeline = RepairPipeline(adapted_detector, tone, lama)
   repaired_rgb = pipeline.restore(damaged_rgb)             # H x W x 3 uint8 (grayscale)
   ```
+
+### `siggraph17-df00044c.pth` (colorization comparison in notebook 04)
+* **Not committed** (about 137 MB). Download it from the original colorization project's release: `https://colorizers.s3.us-east-2.amazonaws.com/siggraph17-df00044c.pth`, and place it in this folder. The first 8 hex characters of its SHA-256 are `df00044c` (the notebook and `src/colorization_SIGGRAPH17.py` load it with `strict=True`).
+* **Use:** Zhang et al. (2017) SIGGRAPH colorizer, one of the three colorizers compared in `notebooks/04_colorization` (with `ddcolor_modelscope` and `ddcolor_artistic`, which are downloaded from Hugging Face on first use).
