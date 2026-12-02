@@ -1,25 +1,25 @@
 run,metric,mean_gain,ci95_low,ci95_high,share_improved
-OpenCV baseline,psnr,-2.3949,-3.9408,-1.0266,0.4103
-OpenCV baseline,ssim,-0.1596,-0.2139,-0.109,0.1795
-OpenCV baseline,lpips,-0.2015,-0.2541,-0.1527,0.1282
-OpenCV baseline,delta_e,-0.7649,-1.4609,-0.0516,0.4103
-Repair only,psnr,3.0715,0.9944,4.9636,0.7692
-Repair only,ssim,0.0334,0.0148,0.054,0.7179
-Repair only,lpips,0.0093,-0.0252,0.045,0.5641
-Repair only,delta_e,3.4436,1.6871,5.2428,0.7692
-Repair + colorize,psnr,0.5481,-1.2599,2.1829,0.6667
-Repair + colorize,ssim,-0.0351,-0.0602,-0.0114,0.2821
-Repair + colorize,lpips,-0.0161,-0.0503,0.0183,0.4872
-Repair + colorize,delta_e,-1.4534,-3.4139,0.5872,0.2821
-All stages,psnr,0.419,-1.3764,2.0306,0.6667
-All stages,ssim,-0.0165,-0.0452,0.0107,0.359
-All stages,lpips,-0.0306,-0.0727,0.0104,0.3846
-All stages,delta_e,-1.3499,-3.3453,0.7461,0.3333
-All minus repair,psnr,-1.0193,-1.7308,-0.4007,0.2564
-All minus repair,ssim,-0.0338,-0.063,-0.0086,0.4103
-All minus repair,lpips,-0.058,-0.0931,-0.0266,0.1795
-All minus repair,delta_e,-1.8583,-3.0702,-0.7768,0.4615
-All minus colorize,psnr,2.5523,0.5684,4.4112,0.6923
-All minus colorize,ssim,0.0222,-0.007,0.0495,0.5897
-All minus colorize,lpips,-0.0047,-0.0461,0.0358,0.5128
-All minus colorize,delta_e,3.0822,1.3132,4.8442,0.7436
+OpenCV baseline,psnr,-2.3929,-3.9857,-1.0241,0.4211
+OpenCV baseline,ssim,-0.1628,-0.216,-0.1113,0.1842
+OpenCV baseline,lpips,-0.2015,-0.2546,-0.15,0.1316
+OpenCV baseline,delta_e,-0.7805,-1.517,-0.0731,0.4211
+Repair only,psnr,3.1681,1.1399,5.0476,0.7895
+Repair only,ssim,0.0335,0.014,0.0547,0.7105
+Repair only,lpips,0.0096,-0.0265,0.0447,0.5789
+Repair only,delta_e,3.5185,1.7437,5.3058,0.7632
+Repair + colorize,psnr,2.8787,1.0135,4.6196,0.7895
+Repair + colorize,ssim,0.0181,-0.0025,0.0401,0.6579
+Repair + colorize,lpips,0.0346,0.0006,0.0686,0.6579
+Repair + colorize,delta_e,1.6606,-0.213,3.5405,0.6842
+All stages,psnr,2.8774,0.9832,4.6506,0.7895
+All stages,ssim,0.0361,0.0157,0.0579,0.7105
+All stages,lpips,0.0521,0.0201,0.0854,0.7895
+All stages,delta_e,1.7763,-0.0852,3.6462,0.7105
+All minus repair,psnr,0.0906,-0.2807,0.4344,0.5789
+All minus repair,ssim,0.0051,-0.0102,0.0194,0.5263
+All minus repair,lpips,0.0037,-0.02,0.0257,0.5263
+All minus repair,delta_e,-0.3831,-1.221,0.3647,0.6316
+All minus colorize,psnr,3.1072,1.0929,5.0792,0.7632
+All minus colorize,ssim,0.0444,0.0226,0.067,0.7632
+All minus colorize,lpips,0.0296,-0.0061,0.0647,0.6316
+All minus colorize,delta_e,3.3896,1.5601,5.2397,0.7632

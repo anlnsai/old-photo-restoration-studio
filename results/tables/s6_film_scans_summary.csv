@@ -1,4 +1,4 @@
 run,psnr,ssim,lpips,delta_e,scans
 damaged input,41.6228,0.9805,0.0552,0.3897,44
-shipped pipeline,18.9967,0.7467,0.5013,15.2248,44
-keep-chroma pipeline,26.9393,0.8196,0.3467,3.5277,44
+shipped pipeline,21.0342,0.8294,0.3162,12.5335,44
+keep-chroma pipeline,28.2439,0.9039,0.1903,2.536,44
