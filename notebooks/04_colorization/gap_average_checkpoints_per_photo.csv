@@ -1,0 +1,161 @@
+image,color_gt,variant,dE,lpips,colorfulness
+test_0460,True,"ddcolor_modelscope, chroma_scale 0.5",13.8784,0.2419,14.5708
+test_0460,True,"ddcolor_artistic, chroma_scale 0.5",14.8736,0.2507,17.8324
+test_0460,True,"average of both checkpoints, chroma_scale 0.5",14.2708,0.2459,15.4618
+test_0460,True,"average of both checkpoints, chroma_scale 0.75",15.2058,0.2525,23.044
+test_0461,True,"ddcolor_modelscope, chroma_scale 0.5",10.8649,0.2124,24.0485
+test_0461,True,"ddcolor_artistic, chroma_scale 0.5",11.1205,0.2181,17.8382
+test_0461,True,"average of both checkpoints, chroma_scale 0.5",10.9132,0.2145,20.6451
+test_0461,True,"average of both checkpoints, chroma_scale 0.75",10.3277,0.2028,30.4436
+test_0462,True,"ddcolor_modelscope, chroma_scale 0.5",10.5991,0.2772,20.4565
+test_0462,True,"ddcolor_artistic, chroma_scale 0.5",11.2991,0.2831,20.3462
+test_0462,True,"average of both checkpoints, chroma_scale 0.5",10.7919,0.2795,19.9505
+test_0462,True,"average of both checkpoints, chroma_scale 0.75",9.9772,0.2526,30.5073
+test_0463,True,"ddcolor_modelscope, chroma_scale 0.5",22.9338,0.7098,23.8519
+test_0463,True,"ddcolor_artistic, chroma_scale 0.5",22.307,0.5592,29.468
+test_0463,True,"average of both checkpoints, chroma_scale 0.5",24.0798,0.6025,25.5438
+test_0463,True,"average of both checkpoints, chroma_scale 0.75",22.4883,0.5944,39.6648
+test_0464,False,"ddcolor_modelscope, chroma_scale 0.5",10.1556,0.5155,16.3578
+test_0464,False,"ddcolor_artistic, chroma_scale 0.5",8.5939,0.4467,10.2571
+test_0464,False,"average of both checkpoints, chroma_scale 0.5",8.9472,0.4528,11.3628
+test_0464,False,"average of both checkpoints, chroma_scale 0.75",10.1253,0.497,17.3434
+test_0465,True,"ddcolor_modelscope, chroma_scale 0.5",9.8428,0.2631,25.5038
+test_0465,True,"ddcolor_artistic, chroma_scale 0.5",9.8138,0.2633,21.2922
+test_0465,True,"average of both checkpoints, chroma_scale 0.5",9.6226,0.2629,22.4591
+test_0465,True,"average of both checkpoints, chroma_scale 0.75",11.4,0.273,33.0614
+test_0466,True,"ddcolor_modelscope, chroma_scale 0.5",11.2665,0.2659,23.9422
+test_0466,True,"ddcolor_artistic, chroma_scale 0.5",8.9538,0.2521,20.2837
+test_0466,True,"average of both checkpoints, chroma_scale 0.5",9.5726,0.2518,19.9497
+test_0466,True,"average of both checkpoints, chroma_scale 0.75",11.0786,0.2599,29.3323
+test_0467,True,"ddcolor_modelscope, chroma_scale 0.5",9.1671,0.2775,18.6167
+test_0467,True,"ddcolor_artistic, chroma_scale 0.5",12.2743,0.3017,16.955
+test_0467,True,"average of both checkpoints, chroma_scale 0.5",10.3864,0.2932,16.2936
+test_0467,True,"average of both checkpoints, chroma_scale 0.75",10.398,0.272,24.0345
+test_0468,False,"ddcolor_modelscope, chroma_scale 0.5",10.5945,0.2919,25.7302
+test_0468,False,"ddcolor_artistic, chroma_scale 0.5",8.8106,0.2534,18.6065
+test_0468,False,"average of both checkpoints, chroma_scale 0.5",9.261,0.2698,20.6055
+test_0468,False,"average of both checkpoints, chroma_scale 0.75",11.255,0.3168,30.3402
+test_0469,True,"ddcolor_modelscope, chroma_scale 0.5",10.0978,0.2295,16.4455
+test_0469,True,"ddcolor_artistic, chroma_scale 0.5",10.9726,0.2422,16.5506
+test_0469,True,"average of both checkpoints, chroma_scale 0.5",10.3269,0.2334,15.5263
+test_0469,True,"average of both checkpoints, chroma_scale 0.75",11.8662,0.2402,23.7239
+test_0470,True,"ddcolor_modelscope, chroma_scale 0.5",13.7397,0.3511,20.7794
+test_0470,True,"ddcolor_artistic, chroma_scale 0.5",19.3212,0.4192,23.0152
+test_0470,True,"average of both checkpoints, chroma_scale 0.5",16.9519,0.3854,21.1347
+test_0470,True,"average of both checkpoints, chroma_scale 0.75",19.0553,0.4023,31.4221
+test_0471,False,"ddcolor_modelscope, chroma_scale 0.5",9.6621,0.1109,10.7648
+test_0471,False,"ddcolor_artistic, chroma_scale 0.5",7.8938,0.1262,5.1439
+test_0471,False,"average of both checkpoints, chroma_scale 0.5",8.6998,0.1182,7.1712
+test_0471,False,"average of both checkpoints, chroma_scale 0.75",10.2189,0.119,10.8575
+test_0472,True,"ddcolor_modelscope, chroma_scale 0.5",12.9854,0.2787,25.4081
+test_0472,True,"ddcolor_artistic, chroma_scale 0.5",13.6229,0.294,19.181
+test_0472,True,"average of both checkpoints, chroma_scale 0.5",12.5421,0.2756,16.6676
+test_0472,True,"average of both checkpoints, chroma_scale 0.75",13.8524,0.2929,24.8787
+test_0473,False,"ddcolor_modelscope, chroma_scale 0.5",5.6707,0.2868,14.4868
+test_0473,False,"ddcolor_artistic, chroma_scale 0.5",4.5993,0.2731,11.1671
+test_0473,False,"average of both checkpoints, chroma_scale 0.5",4.9707,0.2739,12.2792
+test_0473,False,"average of both checkpoints, chroma_scale 0.75",6.7962,0.3017,18.3817
+test_0474,True,"ddcolor_modelscope, chroma_scale 0.5",11.8229,0.21,19.5093
+test_0474,True,"ddcolor_artistic, chroma_scale 0.5",9.7649,0.1996,20.3699
+test_0474,True,"average of both checkpoints, chroma_scale 0.5",9.9986,0.1997,16.2289
+test_0474,True,"average of both checkpoints, chroma_scale 0.75",11.0769,0.1981,24.0839
+test_0475,True,"ddcolor_modelscope, chroma_scale 0.5",11.835,0.2391,16.9752
+test_0475,True,"ddcolor_artistic, chroma_scale 0.5",9.5097,0.2297,10.2206
+test_0475,True,"average of both checkpoints, chroma_scale 0.5",10.1903,0.2224,12.0115
+test_0475,True,"average of both checkpoints, chroma_scale 0.75",11.9519,0.2294,18.0273
+test_0476,False,"ddcolor_modelscope, chroma_scale 0.5",8.5689,0.1466,20.3683
+test_0476,False,"ddcolor_artistic, chroma_scale 0.5",6.5859,0.1155,12.9222
+test_0476,False,"average of both checkpoints, chroma_scale 0.5",7.5065,0.1275,16.0147
+test_0476,False,"average of both checkpoints, chroma_scale 0.75",9.2878,0.143,23.9342
+test_0477,True,"ddcolor_modelscope, chroma_scale 0.5",10.5951,0.3356,28.3711
+test_0477,True,"ddcolor_artistic, chroma_scale 0.5",10.6068,0.3429,27.4841
+test_0477,True,"average of both checkpoints, chroma_scale 0.5",10.4286,0.3367,27.2694
+test_0477,True,"average of both checkpoints, chroma_scale 0.75",11.6768,0.3364,41.9867
+test_0478,True,"ddcolor_modelscope, chroma_scale 0.5",9.5699,0.1695,24.6412
+test_0478,True,"ddcolor_artistic, chroma_scale 0.5",8.6708,0.1613,11.1559
+test_0478,True,"average of both checkpoints, chroma_scale 0.5",8.44,0.1564,16.5063
+test_0478,True,"average of both checkpoints, chroma_scale 0.75",9.2638,0.1597,24.3463
+test_0479,True,"ddcolor_modelscope, chroma_scale 0.5",9.9978,0.2241,25.5551
+test_0479,True,"ddcolor_artistic, chroma_scale 0.5",13.2249,0.2925,23.8405
+test_0479,True,"average of both checkpoints, chroma_scale 0.5",10.7552,0.2445,21.1843
+test_0479,True,"average of both checkpoints, chroma_scale 0.75",12.8338,0.2599,31.5595
+test_0480,False,"ddcolor_modelscope, chroma_scale 0.5",7.1727,0.3489,20.5443
+test_0480,False,"ddcolor_artistic, chroma_scale 0.5",7.7723,0.3363,23.5286
+test_0480,False,"average of both checkpoints, chroma_scale 0.5",7.0256,0.3327,20.508
+test_0480,False,"average of both checkpoints, chroma_scale 0.75",8.9296,0.3614,31.5787
+test_0481,True,"ddcolor_modelscope, chroma_scale 0.5",17.003,0.2585,15.0747
+test_0481,True,"ddcolor_artistic, chroma_scale 0.5",13.3599,0.2164,11.7212
+test_0481,True,"average of both checkpoints, chroma_scale 0.5",15.1901,0.2391,11.4468
+test_0481,True,"average of both checkpoints, chroma_scale 0.75",17.8304,0.2478,17.2207
+test_0482,False,"ddcolor_modelscope, chroma_scale 0.5",7.8897,0.2698,18.7787
+test_0482,False,"ddcolor_artistic, chroma_scale 0.5",7.9015,0.2612,11.7446
+test_0482,False,"average of both checkpoints, chroma_scale 0.5",7.7149,0.2612,14.3946
+test_0482,False,"average of both checkpoints, chroma_scale 0.75",9.9044,0.2942,21.8958
+test_0483,False,"ddcolor_modelscope, chroma_scale 0.5",5.3953,0.0948,13.358
+test_0483,False,"ddcolor_artistic, chroma_scale 0.5",5.1611,0.0987,8.5955
+test_0483,False,"average of both checkpoints, chroma_scale 0.5",5.0581,0.0923,10.4981
+test_0483,False,"average of both checkpoints, chroma_scale 0.75",6.0208,0.1192,15.9649
+test_0484,True,"ddcolor_modelscope, chroma_scale 0.5",9.3914,0.2239,9.1184
+test_0484,True,"ddcolor_artistic, chroma_scale 0.5",11.7133,0.2607,14.3289
+test_0484,True,"average of both checkpoints, chroma_scale 0.5",8.4077,0.2255,8.5564
+test_0484,True,"average of both checkpoints, chroma_scale 0.75",9.3563,0.2357,12.7243
+test_0485,True,"ddcolor_modelscope, chroma_scale 0.5",11.6103,0.1869,17.5467
+test_0485,True,"ddcolor_artistic, chroma_scale 0.5",9.976,0.1781,13.9389
+test_0485,True,"average of both checkpoints, chroma_scale 0.5",10.7367,0.18,15.3144
+test_0485,True,"average of both checkpoints, chroma_scale 0.75",10.3837,0.1612,23.2881
+test_0486,True,"ddcolor_modelscope, chroma_scale 0.5",9.3335,0.1722,21.5363
+test_0486,True,"ddcolor_artistic, chroma_scale 0.5",8.6047,0.189,16.5395
+test_0486,True,"average of both checkpoints, chroma_scale 0.5",8.6007,0.1774,18.2512
+test_0486,True,"average of both checkpoints, chroma_scale 0.75",9.5235,0.1679,27.3066
+test_0487,False,"ddcolor_modelscope, chroma_scale 0.5",4.075,0.0816,12.7137
+test_0487,False,"ddcolor_artistic, chroma_scale 0.5",4.3882,0.0855,11.3964
+test_0487,False,"average of both checkpoints, chroma_scale 0.5",4.0703,0.0829,11.6683
+test_0487,False,"average of both checkpoints, chroma_scale 0.75",4.6346,0.0786,17.4037
+test_0488,True,"ddcolor_modelscope, chroma_scale 0.5",22.7947,0.3844,31.3923
+test_0488,True,"ddcolor_artistic, chroma_scale 0.5",20.7608,0.3705,21.0631
+test_0488,True,"average of both checkpoints, chroma_scale 0.5",21.5744,0.3778,25.0245
+test_0488,True,"average of both checkpoints, chroma_scale 0.75",23.576,0.3935,36.6558
+test_0489,True,"ddcolor_modelscope, chroma_scale 0.5",15.405,0.4289,20.0067
+test_0489,True,"ddcolor_artistic, chroma_scale 0.5",18.1085,0.4626,17.0293
+test_0489,True,"average of both checkpoints, chroma_scale 0.5",16.9316,0.45,16.991
+test_0489,True,"average of both checkpoints, chroma_scale 0.75",19.5123,0.4731,24.8187
+test_0490,True,"ddcolor_modelscope, chroma_scale 0.5",8.9824,0.1543,20.0617
+test_0490,True,"ddcolor_artistic, chroma_scale 0.5",8.5884,0.1563,18.2646
+test_0490,True,"average of both checkpoints, chroma_scale 0.5",8.5583,0.1545,18.1987
+test_0490,True,"average of both checkpoints, chroma_scale 0.75",10.5281,0.1611,27.0827
+test_0491,True,"ddcolor_modelscope, chroma_scale 0.5",11.3952,0.2655,36.4132
+test_0491,True,"ddcolor_artistic, chroma_scale 0.5",12.9678,0.2902,30.4543
+test_0491,True,"average of both checkpoints, chroma_scale 0.5",11.8017,0.2705,31.1423
+test_0491,True,"average of both checkpoints, chroma_scale 0.75",14.0508,0.3053,46.3553
+test_0492,False,"ddcolor_modelscope, chroma_scale 0.5",13.1154,0.1846,21.0925
+test_0492,False,"ddcolor_artistic, chroma_scale 0.5",8.6293,0.1304,18.472
+test_0492,False,"average of both checkpoints, chroma_scale 0.5",10.8038,0.1545,18.2233
+test_0492,False,"average of both checkpoints, chroma_scale 0.75",13.193,0.1829,27.123
+test_0493,False,"ddcolor_modelscope, chroma_scale 0.5",10.1678,0.1761,28.0415
+test_0493,False,"ddcolor_artistic, chroma_scale 0.5",8.4424,0.1579,21.9573
+test_0493,False,"average of both checkpoints, chroma_scale 0.5",9.1996,0.1594,24.5009
+test_0493,False,"average of both checkpoints, chroma_scale 0.75",12.2772,0.2222,36.1584
+test_0494,True,"ddcolor_modelscope, chroma_scale 0.5",12.7307,0.1932,34.7065
+test_0494,True,"ddcolor_artistic, chroma_scale 0.5",20.7488,0.3162,31.3862
+test_0494,True,"average of both checkpoints, chroma_scale 0.5",12.9328,0.2135,17.1443
+test_0494,True,"average of both checkpoints, chroma_scale 0.75",14.8496,0.2503,25.6625
+test_0495,True,"ddcolor_modelscope, chroma_scale 0.5",14.1795,0.2292,26.13
+test_0495,True,"ddcolor_artistic, chroma_scale 0.5",13.529,0.2312,20.6385
+test_0495,True,"average of both checkpoints, chroma_scale 0.5",13.442,0.2249,22.3071
+test_0495,True,"average of both checkpoints, chroma_scale 0.75",14.2227,0.2347,33.5993
+test_0496,True,"ddcolor_modelscope, chroma_scale 0.5",10.7527,0.1101,21.8496
+test_0496,True,"ddcolor_artistic, chroma_scale 0.5",8.1957,0.0773,13.2361
+test_0496,True,"average of both checkpoints, chroma_scale 0.5",9.2205,0.0877,16.3337
+test_0496,True,"average of both checkpoints, chroma_scale 0.75",10.129,0.1005,24.0292
+test_0497,True,"ddcolor_modelscope, chroma_scale 0.5",8.632,0.1285,16.0594
+test_0497,True,"ddcolor_artistic, chroma_scale 0.5",10.6162,0.1536,19.9876
+test_0497,True,"average of both checkpoints, chroma_scale 0.5",9.3731,0.1374,16.8389
+test_0497,True,"average of both checkpoints, chroma_scale 0.75",11.0373,0.1583,24.8456
+test_0498,False,"ddcolor_modelscope, chroma_scale 0.5",6.9685,0.0975,13.0745
+test_0498,False,"ddcolor_artistic, chroma_scale 0.5",8.707,0.113,12.6843
+test_0498,False,"average of both checkpoints, chroma_scale 0.5",7.7894,0.103,12.4593
+test_0498,False,"average of both checkpoints, chroma_scale 0.75",8.8926,0.1051,19.0236
+test_0499,False,"ddcolor_modelscope, chroma_scale 0.5",10.6679,0.4716,18.8275
+test_0499,False,"ddcolor_artistic, chroma_scale 0.5",10.9405,0.445,11.3909
+test_0499,False,"average of both checkpoints, chroma_scale 0.5",9.9031,0.4487,12.5476
+test_0499,False,"average of both checkpoints, chroma_scale 0.75",11.3348,0.4587,18.7028

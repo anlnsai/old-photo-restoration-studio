@@ -34,3 +34,30 @@ def test_clamp_chroma_limits_color_and_keeps_lightness():
     lab_in, lab_out = rgb2lab(im), rgb2lab(out)
     assert np.hypot(lab_out[..., 1], lab_out[..., 2]).max() <= 11.0      # 8-bit rounding of extreme colors allows a little over the cap
     assert np.abs(lab_in[..., 0] - lab_out[..., 0]).mean() < 1.0
+
+
+def test_average_chroma_is_between_the_inputs():
+    from skimage.color import rgb2lab
+
+    from src.cleanup import average_chroma
+
+    rng = np.random.default_rng(0)
+    a = rng.integers(40, 220, (16, 16, 3)).astype(np.uint8)
+    b = np.clip(a.astype(int)[:, :, ::-1], 0, 255).astype(np.uint8)
+    avg = average_chroma([a, b])
+    la, lb, lm = rgb2lab(a), rgb2lab(b), rgb2lab(avg)
+    lo, hi = np.minimum(la[..., 1:], lb[..., 1:]) - 1.5, np.maximum(la[..., 1:], lb[..., 1:]) + 1.5
+    assert avg.shape == a.shape and np.all(lm[..., 1:] >= lo) and np.all(lm[..., 1:] <= hi)
+
+
+def test_tint_hint_weights():
+    from skimage.color import rgb2lab
+
+    from src.cleanup import tint_hint
+
+    gray = np.full((16, 16, 3), 128, np.uint8)
+    tinted = np.stack([np.full((16, 16), 160), np.full((16, 16), 128), np.full((16, 16), 90)], -1).astype(np.uint8)
+    assert tint_hint(gray, tinted, 0.0) is gray
+    c_half = np.hypot(*rgb2lab(tint_hint(gray, tinted, 0.5))[..., 1:].transpose(2, 0, 1)).mean()
+    c_full = np.hypot(*rgb2lab(tint_hint(gray, tinted, 1.0))[..., 1:].transpose(2, 0, 1)).mean()
+    assert 0.5 < c_half < c_full

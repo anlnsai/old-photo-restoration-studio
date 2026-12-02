@@ -66,4 +66,33 @@ def clamp_chroma(image: np.ndarray, max_chroma: float = 10.0) -> np.ndarray:
     return np.clip(lab2rgb(lab) * 255.0 + 0.5, 0, 255).astype(np.uint8)
 
 
-__all__ = ["bright_crack_mask", "remove_bright_cracks", "clamp_chroma"]
+def average_chroma(images: list) -> np.ndarray:
+    """Average the Lab color channels ``a`` and ``b`` of several colorizations of the same photo.
+
+    Lightness is taken from the first image (colorizers keep the photo's own lightness, so they agree on it). Two
+    checkpoints make partly independent color errors, so their average can be closer to the true color than either.
+    """
+    from skimage.color import lab2rgb, rgb2lab
+
+    labs = [rgb2lab(im) for im in images]
+    out = labs[0].copy()
+    out[..., 1:] = np.mean([lab[..., 1:] for lab in labs], axis=0)
+    return np.clip(lab2rgb(out) * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+
+def tint_hint(colorized: np.ndarray, tinted: np.ndarray, weight: float) -> np.ndarray:
+    """Mix the color of a tinted photo (a sepia print or a faded color photo) into a colorization.
+
+    ``a`` and ``b`` become ``(1 - weight) * colorized + weight * tinted`` (both in Lab, same size); lightness is the
+    colorization's. A sepia print's tint is only a rough hint of the true colors, so ``weight`` should be small.
+    """
+    from skimage.color import lab2rgb, rgb2lab
+
+    if weight <= 0.0:
+        return colorized
+    lab = rgb2lab(colorized)
+    lab[..., 1:] = (1.0 - weight) * lab[..., 1:] + weight * rgb2lab(tinted)[..., 1:]
+    return np.clip(lab2rgb(lab) * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+
+__all__ = ["bright_crack_mask", "remove_bright_cracks", "clamp_chroma", "average_chroma", "tint_hint"]

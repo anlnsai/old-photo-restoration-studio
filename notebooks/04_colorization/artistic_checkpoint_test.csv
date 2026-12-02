@@ -1,5 +1,5 @@
 variant,dE,lpips,colorfulness
-"ddcolor_modelscope, chroma_scale 1.0",15.576,0.292,45.521
-"ddcolor_artistic, chroma_scale 1.0",15.53,0.291,38.559
-"ddcolor_modelscope, chroma_scale 0.5",12.142,0.239,22.378
-"ddcolor_artistic, chroma_scale 0.5",12.642,0.254,19.018
+"ddcolor_modelscope, chroma_scale 1.0",14.127,0.304,42.225
+"ddcolor_artistic, chroma_scale 1.0",13.656,0.285,35.747
+"ddcolor_modelscope, chroma_scale 0.5",11.038,0.252,20.818
+"ddcolor_artistic, chroma_scale 0.5",11.048,0.251,17.557
