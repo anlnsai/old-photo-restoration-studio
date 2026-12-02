@@ -1,4 +1,4 @@
 stage,median_s,share_of_total_%
-detect + repair,0.2191,9.3361
-colorize,0.6526,27.8064
-enhance (4x),1.4752,62.8575
+detect + repair,0.275,11.687
+colorize,0.047,1.9975
+enhance (4x),2.0313,86.3155

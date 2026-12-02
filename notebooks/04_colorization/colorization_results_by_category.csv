@@ -1,13 +1,13 @@
 model,category,dE,lpips,colorfulness
-SIGGRAPH17,color,11.5565,0.2571,27.0644
-SIGGRAPH17,gray,10.9942,0.2798,27.93
-SIGGRAPH17,sepia,13.2692,0.2814,33.4073
-ddcolor_artistic,color,11.5565,0.2571,27.0644
-ddcolor_artistic,gray,9.3874,0.2486,15.2819
-ddcolor_artistic,sepia,12.7654,0.2534,20.8589
-ddcolor_modelscope,color,11.5565,0.2571,27.0644
-ddcolor_modelscope,gray,9.8728,0.2566,17.5547
-ddcolor_modelscope,sepia,12.4434,0.2413,23.9847
-repaired image (no colorization),color,11.5565,0.2571,27.0644
-repaired image (no colorization),gray,8.5334,0.2758,0.0889
-repaired image (no colorization),sepia,10.0621,0.2779,3.3519
+SIGGRAPH17,color,11.5509,0.2551,27.058
+SIGGRAPH17,gray,10.7719,0.2591,26.5738
+SIGGRAPH17,sepia,12.5525,0.2534,28.6317
+ddcolor_artistic,color,11.5509,0.2551,27.058
+ddcolor_artistic,gray,9.4124,0.232,15.4786
+ddcolor_artistic,sepia,16.6367,0.2923,28.7369
+ddcolor_modelscope,color,11.5509,0.2551,27.058
+ddcolor_modelscope,gray,9.8066,0.2388,18.014
+ddcolor_modelscope,sepia,16.4497,0.2977,29.1537
+repaired image (no colorization),color,11.5509,0.2551,27.058
+repaired image (no colorization),gray,8.4029,0.2397,2.2775
+repaired image (no colorization),sepia,15.4969,0.3064,22.3107

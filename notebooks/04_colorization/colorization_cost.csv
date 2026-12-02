@@ -1,7 +1,7 @@
 model,input,sec_per_image,peak_gpu_gb
-ddcolor_modelscope,512x512,0.823,2.68
-ddcolor_modelscope,1024x768,1.407,2.68
-ddcolor_artistic,512x512,0.749,2.68
-ddcolor_artistic,1024x768,1.411,2.68
-SIGGRAPH17,512x512,2.205,
-SIGGRAPH17,1024x768,2.291,
+ddcolor_modelscope,512x512,0.813,2.68
+ddcolor_modelscope,1024x768,1.322,2.68
+ddcolor_artistic,512x512,0.766,2.68
+ddcolor_artistic,1024x768,1.35,2.68
+SIGGRAPH17,512x512,2.237,
+SIGGRAPH17,1024x768,2.299,

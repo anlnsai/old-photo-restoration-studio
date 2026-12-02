@@ -13,7 +13,7 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 |---|---|---|---|
 | 1 | Detect damage | U-Net, fine-tuned on OpenPhoto and on real damage (ARTeFACT) | Finds scratches, dust, cracks and tears |
 | 2 | Repair | Learned tone correction + LaMa inpainting | Fills the detected damage and anything painted over in the app; corrects fading on gray and sepia photos |
-| 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 (compared with `ddcolor_artistic` and `SIGGRAPH17`) | Adds color to gray and sepia photos; skips photos already in color |
+| 3 | Colorize | `ddcolor_artistic`, `chroma_scale` 0.5 (selected in notebook 04 from `ddcolor_artistic`, `ddcolor_modelscope` and `SIGGRAPH17`, a statistical tie) | Adds color to gray and sepia photos; skips photos already in color |
 | 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration, keeping the input's colors |
 
 **A color photo keeps its colors from input to output.** The repair changes it only where it is damaged (every other pixel comes back exactly as it was, and a test checks this), the colorizer skips it, and the enhancement keeps the hue, saturation and tone it receives, adding only fine detail. Gray and sepia photos are repaired over everything the detector finds and keep their own tint (the repair never turns a photo gray); the colorization stage then adds color.
@@ -32,7 +32,7 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 
 - **On synthetic damage the learned repair works.** On luminance it improves the damaged photo by +7.1 dB (95% CI +6.4 to +7.7), while classical OpenCV repair makes photos worse. The default gives up some of that to leave color photos untouched; with *fix fading* on, faded color photos score 22.29 dB.
 - **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector is the main limit: even after training on real damage (ARTeFACT) it finds 15% to 22% of the hand-marked tears and losses on held-out real photos, and it also flags some clothing and texture. Damage marked with the brush is repaired completely. The scores in this table were measured with the earlier, OpenPhoto-only detector (notebook 03, section 16.12).
-- **Colorization and enhancement improve how photos look to the metrics (LPIPS 0.275 to 0.232), but not their color accuracy.** The colors are a plausible guess (ΔE rises from 8.9 to 10.7), and no user study was run.
+- **Colorization and enhancement improve how photos look to the metrics (LPIPS 0.259 after repair to 0.241), but not their color accuracy.** ΔE stays at about 11.4, because the colors are a plausible guess, and no user study was run.
 
 <details>
 <summary><b>Detailed results</b></summary>
@@ -58,24 +58,24 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 
 On OpenPhoto's faded color photos, the *fix fading* option scores 22.29 dB against 21.86 dB for the earlier repair, keeping the photo's own colors.
 
-**Whole pipeline** (38 OpenPhoto test photos, color; `results/tables/s6_pipeline_ablation.csv`, notebook 06; `ddcolor_modelscope` at `chroma_scale` 0.5, Real-ESRGAN with `detail` 0.5)
+**Whole pipeline** (38 OpenPhoto test photos, color; `results/tables/s6_pipeline_ablation.csv`, notebook 06; the default repair, `ddcolor_artistic` at `chroma_scale` 0.5, Real-ESRGAN with `detail` 0.5)
 
 | Run | PSNR (dB) ↑ | LPIPS ↓ | ΔE ↓ | Runtime (s) |
 |---|---|---|---|---|
 | Damaged input | 19.92 | 0.284 | 12.44 | 0 |
-| Repair only | **23.09** | 0.275 | **8.92** | 0.60 |
-| Repair + colorization | 22.80 | 0.250 | 10.78 | 1.21 |
-| All stages | 22.80 | **0.232** | 10.66 | 2.66 |
+| Repair only | 21.31 | 0.259 | 11.38 | 1.07 |
+| Repair + colorization | **21.58** | 0.248 | 11.41 | 1.44 |
+| All stages | 21.55 | **0.241** | **11.37** | 3.42 |
 
-The full pipeline improves on the damaged input with confidence on PSNR (+2.9 dB, 95% CI +1.0 to +4.7) and on LPIPS (+0.052, CI +0.020 to +0.085); colorization and enhancement raise ΔE compared with repair only, because the colors are a plausible guess.
+The full pipeline improves on the damaged input with confidence on PSNR (+1.6 dB, 95% CI +0.4 to +3.1) and on LPIPS (+0.044, CI +0.023 to +0.068); colorization improves LPIPS and leaves ΔE where the repair put it, because the colorizer skips photos that kept their color and the colors it adds are a plausible guess. The repair alone gains +1.4 dB (CI +0.3 to +2.5), less than the earlier repair that corrected every photo's tone (+3.2 dB), because color photos now change only where they are damaged.
 
-On all 44 real film scans the full pipeline with the default repair scores 34.4 dB (damaged scan 41.6 dB); the repair alone scores 38.0 dB (`results/tables/s6_film_scans_color_preserving_summary.csv`). These pipeline numbers predate the color-keeping enhancement below.
+On all 44 real film scans the full pipeline with the default repair scores 35.9 dB (damaged scan 41.6 dB; it is better on 1 scan); the repair alone scores 38.1 dB, better on 4 scans (`results/tables/s6_film_scans_color_preserving_summary.csv`).
 
-**Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.38 and F1 0.51, against 0.14 for the original U-Net and 0.09 for an OpenCV threshold.
+**Damage detection** (OpenPhoto): the adapted U-Net reaches IoU 0.38 and F1 0.51 and the detector trained on real damage (the default) 0.38 and 0.50, against 0.14 for the original U-Net and 0.09 for an OpenCV threshold.
 
-**Colorization** (notebook 04; the 39 local test photos, repaired by the default repair, sorted into color 20, gray 10 and sepia 9; only gray and sepia photos are colorized, 19 photos): three colorizers are compared, `ddcolor_modelscope`, `ddcolor_artistic` and `SIGGRAPH17`. Against the repaired photo without colorization (ΔE 9.26, LPIPS 0.277), `ddcolor_modelscope` scores ΔE 11.09 and LPIPS 0.249 and `ddcolor_artistic` 10.99 and 0.251, so both DDColor checkpoints look closer to the original but have a larger color error; SIGGRAPH17 scores 12.07 and 0.281 and improves neither. The two DDColor checkpoints are about equal (`ddcolor_modelscope` is the best of the three on LPIPS for 10 of the 19 photos, `ddcolor_artistic` for 7). All three are best with muted color: at full strength DDColor is worse than gray on LPIPS, so `ddcolor_modelscope` keeps `chroma_scale = 0.5`. The `ddcolor_modelscope` weights are pinned to revision `060f6749`.
+**Colorization** (notebook 04; the 39 local test photos, repaired by the default repair, sorted into color 20, gray 10 and sepia 9; only gray and sepia photos are colorized, 19 photos, and they are not tone-corrected unless gray): three colorizers are compared. Against the repaired photo without colorization (ΔE 11.76, LPIPS 0.271), `SIGGRAPH17` scores ΔE 11.62 and LPIPS 0.256, `ddcolor_artistic` 12.83 and 0.261 and `ddcolor_modelscope` 12.95 and 0.267, so all three lower LPIPS and none lowers ΔE by much. They are statistically tied on LPIPS (paired bootstrap interval of the difference between `SIGGRAPH17` and `ddcolor_artistic`: -0.036 to +0.059). The selection rule (lower LPIPS than no colorization, then lowest LPIPS, then photos won on ties, then pinned weights) picks `ddcolor_artistic`, which wins the tie-break by one photo (6 against 5 for `SIGGRAPH17`; `ddcolor_modelscope` wins 8 of 19 photos). `SIGGRAPH17` has the lowest mean, mostly from the 9 sepia photos (ΔE 12.55 and LPIPS 0.253 against about 16.5 and 0.29 for DDColor; the reason was not investigated), but the later stages load DDColor checkpoints only. DDColor is best with muted color (LPIPS lowest at a strength of 0.25 and worse than no colorization from 0.75), and `chroma_scale = 0.5` was kept for all runs. The weights are pinned to Hugging Face revisions (`aa10f72f` for `ddcolor_artistic`, `060f6749` for `ddcolor_modelscope`).
 
-**Enhancement** (notebook 05, section 7e): keeping the input's colors and tone (`preserve_color=True`, default) lowers the color change that Real-ESRGAN and GFPGAN add from ΔE 1.72 to 0.92 and raises PSNR against the clean photo from 28.54 to 28.93 dB on 80 color test photos (128 → 512 px), with the same LPIPS (0.234).
+**Enhancement** (notebook 05, section 7d): keeping the input's colors and tone (`preserve_color=True`, default) lowers the color change that Real-ESRGAN and GFPGAN add from ΔE 1.72 to 0.92 and raises PSNR against the clean photo from 28.54 to 28.93 dB on 80 color test photos (128 → 512 px), with the same LPIPS (0.234).
 
 **Large cracks and tears** (notebook 03, section 16.11): on 205 color test photos, marking the damage raises PSNR inside it from 17.16 to 18.56 dB. No width, contrast or color test separated real cracks from false detections well enough to repair large regions on color photos automatically.
 
