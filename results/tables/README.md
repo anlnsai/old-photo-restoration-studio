@@ -24,3 +24,11 @@ Per-photo difference of each method against the unrepaired input, for each metri
 ## `s2_repair_components.csv`
 
 What each part of the pipeline contributes, and how far it is from an upper bound. Rows: unrepaired input; tone correction only; tone + classical inpainting (adapted masks); tone + LaMa (adapted masks, the full pipeline); tone + LaMa with reference masks; perfect hole filling (clean pixels pasted into the reference mask, tone untouched); perfect tone correction (best possible global tone curve, no inpainting). Reference masks and the two upper bounds use the clean original, so they are analysis only, not methods the application can run. Columns: PSNR, SSIM, LPIPS and PSNR inside the reference mask (100 dB is the cap for identical pixels).
+
+## `s7_color_preserving_heldout.csv`, `s7_color_preserving_summary.csv` and `s7_color_preserving_summary_guard_color_only.csv`
+
+The color-preserving repair (the default since notebook 03, section 16) on held-out photos: 497 OpenPhoto test photos and 22 held-out real film scans. The first file has one row per photo, method and stage; the summary gives the means for the run in section 16.7, where the mask guard was applied to every photo. The `guard_color_only` summary gives the scores of the current default, where the guard applies to color photos only (gray and sepia photos are repaired over the whole detected mask); it is derived from the per-photo file without re-running, because the repair is deterministic. Columns: `psnr`, `ssim`, `lpips`, `delta_e` (CIEDE2000, lower is better) and `better_than_input_pct`, the share of photos with higher PSNR than the damaged input.
+
+## `s6_film_scans_color_preserving.csv` and `s6_film_scans_color_preserving_summary.csv`
+
+The color-preserving repair and the full pipeline on all 44 real film scans (notebook 06). One row per scan: color class, whether tone correction ran, the share of pixels repaired, whether every pixel outside the mask is unchanged, runtimes, and PSNR, SSIM, LPIPS and Delta E for the damaged input, the repair and the full pipeline. The summary gives the means next to the earlier pipelines.

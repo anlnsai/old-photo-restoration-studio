@@ -133,3 +133,11 @@ def test_large_regions_are_skipped_unless_asked():
     out = rep.restore(im, repair_large_damage=True)
     assert (out[10:30, 10:30] == 0).all()
     assert rep.last_info["mask"].sum() == m.sum()
+
+
+def test_gray_photo_gets_large_damage_repaired_by_default():
+    im, m = gray_photo(), np.zeros((48, 48), np.uint8)
+    m[10:30, 10:30] = 1                                             # a tear on a gray photo
+    rep = make(m, mask_max_area=0.01)
+    rep.restore(im)
+    assert rep.last_info["mask"].sum() == m.sum()                  # the guard applies to color photos only

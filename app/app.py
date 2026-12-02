@@ -53,8 +53,8 @@ with gr.Blocks(title="Old Photo Restoration Studio") as demo:
             stages = gr.CheckboxGroup(ALL_STAGES, value=list(ALL_STAGES), label="Stages to run")
             fix_fading = gr.Checkbox(value=False, label="Also fix fading on color photos (changes the whole photo; "
                                                        "off = only damaged pixels change)")
-            repair_large = gr.Checkbox(value=False, label="Also repair large damage such as tears and stains "
-                                                          "(off = only dust, scratches and hairs are repaired)")
+            repair_large = gr.Checkbox(value=False, label="Also repair large damage on color photos, such as tears and "
+                                                          "stains (gray and sepia photos always get it)")
             face_weight = gr.Slider(0.0, 1.0, value=0.7, step=0.1,
                                     label="Face restoration strength (lower keeps more of the original face)")
             go = gr.Button("Restore", variant="primary")

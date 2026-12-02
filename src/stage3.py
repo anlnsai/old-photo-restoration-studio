@@ -4,9 +4,9 @@ Pipeline order:  photo -> Stage 2 detector -> Stage 3 repair -> colorize (04) ->
 
 Stage 3 = OpenPhoto-adapted damage detector (threshold 0.7) + learned tone correction + LaMa inpainting.
 
-The default is :class:`ColorPreservingRepair` (notebook 07): a color photo is changed only where damage is found,
-gray and sepia photos get tone correction + LaMa as in notebook 03, and a mask guard drops detected regions that
-do not look like defects (text, edges and smooth areas on real scans). ``fix_fading=True`` also corrects fading
+The default is :class:`ColorPreservingRepair` (notebook 03, section 16): a color photo is changed only where damage is found,
+gray and sepia photos get tone correction + LaMa as in notebook 03, and on color photos a mask guard drops large
+detected regions, which on real scans are mostly text, edges and smooth areas. ``fix_fading=True`` also corrects fading
 on a color photo. ``load_repair_pipeline(mode="shipped")`` returns the notebook-03 pipeline, which grays every
 photo. The model classes are Diaesh's (``src/inpaint.py``, ``src/tone.py``); the detector is Sai's
 (``src/damage_detection.py``); ``ChromaKeepingRepair`` is Ashok's.
@@ -26,9 +26,9 @@ ADAPTED_DETECTOR_CKPT = ROOT / "models" / "damage_detection_unet_openphoto.pt"
 TONE_CKPT = ROOT / "models" / "repair_tone_curve.pt"
 LAMA_CACHE = ROOT / "data" / "work" / "big-lama.pt"      # downloaded on first use (about 200 MB)
 DETECTOR_THRESHOLD = 0.7                                  # chosen on validation in notebook 03
-MASK_MIN_CONTRAST = None          # guard_mask: min mean local contrast of a kept region (off; notebook 07 tested 15-30)
-MASK_MAX_AREA = 0.0005            # guard_mask: max area of a kept region, as a fraction of the photo (notebook 07)
-TONE_MAX_SPREAD = 240.0           # gray/sepia photos whose luminance p99 - p1 reaches this are not faded: no tone correction (notebook 07)
+MASK_MIN_CONTRAST = None          # guard_mask: min mean local contrast of a kept region (off; notebook 03, 16.5 tested 15-30)
+MASK_MAX_AREA = 0.0005            # guard_mask (color photos): max area of a kept region, fraction of the photo (notebook 03, 16.6)
+TONE_MAX_SPREAD = 240.0           # gray/sepia photos whose luminance p99 - p1 reaches this are not faded: no tone correction (notebook 03, 16.6)
 
 
 class ChromaKeepingRepair:
@@ -105,12 +105,14 @@ class ColorPreservingRepair:
       spread at least ``tone_max_spread``) skips the tone correction, so it too changes only where damaged.
     * ``fix_fading=True`` also runs the tone correction on a color photo (luminance only, the original chroma is
       kept). It changes the whole photo, so it is opt-in, per call or per instance.
-    * The mask guard keeps small detected regions only (dust, scratches, hairs): on real scans the detector also
-      flags text, edges and large smooth areas. ``repair_large_damage=True`` turns the guard off, for photos with
-      tears or stains.
+    * Color photos only: a mask guard keeps small detected regions only (dust, scratches, hairs), because on real
+      color scans the detector also flags text, edges and large smooth areas. ``repair_large_damage=True`` turns the
+      guard off, for color photos with tears or stains. Gray and sepia photos are repaired over the whole detected
+      mask, cracks and tears included (on OpenPhoto validation photos the guard cost them quality; notebook 03,
+      section 16.6).
 
     ``restore(image)`` detects damage itself; ``restore(image, mask)`` uses the mask given. Either way the mask is
-    passed through :func:`guard_mask`. ``last_info`` holds the mask actually repaired, its coverage, the color
+    passed through :func:`guard_mask` for color photos. ``last_info`` holds the mask actually repaired, its coverage, the color
     class, whether tone correction ran, and a note for the app log.
     """
 
@@ -131,8 +133,10 @@ class ColorPreservingRepair:
         fix_fading = self.fix_fading if fix_fading is None else fix_fading
         kind = classify_color(image)
         detected = self.detector.predict(image) if mask is None else mask
-        mask = (np.asarray(detected) > 0).astype(np.uint8) if repair_large_damage else \
-            guard_mask(detected, image, self.mask_min_contrast, self.mask_max_area)
+        if kind == "color" and not repair_large_damage:
+            mask = guard_mask(detected, image, self.mask_min_contrast, self.mask_max_area)
+        else:
+            mask = (np.asarray(detected) > 0).astype(np.uint8)
         ratio = float(mask.mean())
         if kind == "color" and not fix_fading:
             base, toned = image, False

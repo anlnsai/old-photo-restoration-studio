@@ -4,8 +4,8 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 
 **AAI-521 Applied Computer Vision for AI** · University of San Diego, MS Applied AI · final submission **Dec 7, 2026** · [Design document](https://docs.google.com/document/d/1BthOZSz6qmEfQ5B_y1QgVHVGNM1ZIqOb6d503z2xINA/edit?tab=t.0)
 
-![Damaged color photos, the pixels the repair changed, the default repair, the repair with fix fading, and the clean originals](results/figures/s7_color_preserving_openphoto.png)
-<sub>Color test photos from OpenPhoto (best cases): the default repair changes only the detected damage and keeps every other pixel; the *fix fading* option also restores tone. Real film scans and failure cases are in notebook 03, section 16.8.</sub>
+![Four photos before and after the full pipeline in the app: a gray photo with a crack and a damaged sepia print come out repaired and colorized; a color film scan and a color portrait print keep their colors](results/figures/app_full_pipeline_examples.png)
+<sub>The Gradio app with all four stages on: a synthetic OpenPhoto test photo, a held-out real film scan and two real damaged prints from ARTeFACT. Gray and sepia photos are repaired and colorized (the colors are a plausible guess); color photos are changed only where damage was detected. More examples, including where the detector misses damage, are in notebook 03, sections 12 and 16.8.</sub>
 
 ## How it works
 
@@ -16,7 +16,7 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 | 3 | Colorize | `ddcolor_modelscope`, `chroma_scale` 0.5 (compared with `ddcolor_artistic` and `SIGGRAPH17`) | Adds color to gray and sepia photos; skips photos already in color |
 | 4 | Enhance | Real-ESRGAN + GFPGAN | 4× upscaling and face restoration |
 
-**A color photo is changed only where it is damaged.** Every other pixel comes back exactly as it was, and a test checks this. Two options in the app change that: *fix fading* (also corrects fading on color photos) and *repair large damage* (tears and stains, which are skipped by default because the detector also flags text and edges on real scans).
+**A color photo is changed only where it is damaged.** Every other pixel comes back exactly as it was, and a test checks this. Gray and sepia photos are repaired fully, cracks and tears included. Two options in the app change the color-photo behavior: *fix fading* (also corrects fading) and *repair large damage* (tears and stains, skipped on color photos by default because the detector also flags text and edges on real color scans).
 
 ## Results at a glance
 
@@ -26,7 +26,7 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 |---|---|---|
 | Damaged input | 18.58 dB | **39.70 dB** |
 | Repair that turns photos gray (earlier version) | **21.96 dB** | 21.35 dB |
-| **Color-preserving repair (default)** | 20.47 dB | 37.08 dB |
+| **Color-preserving repair (default)** | 20.84 dB | 37.08 dB |
 
 - **On synthetic damage the learned repair works.** On luminance it improves the damaged photo by +7.1 dB (95% CI +6.4 to +7.7), while classical OpenCV repair makes photos worse. The default gives up some of that to leave color photos untouched; with *fix fading* on, faded color photos score 22.29 dB.
 - **On real scans it is far better than before, but does not yet beat leaving the scan alone.** The damage detector was trained on synthetic damage and is the main limit.
@@ -46,13 +46,13 @@ PSNR in color against the clean original or an expert restoration, on held-out p
 | Tone correction only (3 seeds) | 27.89 | 0.890 | 0.155 |
 | **Adapted detector + tone correction + LaMa** | **28.73** | 0.886 | **0.133** |
 
-**Color-preserving repair** (held out, color, repair only; `results/tables/s7_color_preserving_summary.csv`, notebook 03 section 16)
+**Color-preserving repair** (held out, color, repair only; `results/tables/s7_color_preserving_summary_guard_color_only.csv`, notebook 03 section 16.7)
 
 | Repair | Film scans PSNR / ΔE | OpenPhoto PSNR / ΔE |
 |---|---|---|
 | Damaged input | 39.70 / 0.49 | 18.58 / 14.17 |
 | Earlier repair (turned every photo gray) | 21.35 / 11.28 | 21.96 / 10.47 |
-| **Color-preserving repair (default)** | **37.08 / 0.54** | 20.47 / 11.76 |
+| **Color-preserving repair (default)** | **37.08 / 0.54** | 20.84 / 11.69 |
 
 On OpenPhoto's faded color photos, the *fix fading* option scores 22.29 dB against 21.86 dB for the earlier repair, keeping the photo's own colors.
 
