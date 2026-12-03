@@ -142,3 +142,13 @@ def test_marked_damage_is_forwarded_to_the_repair():
     mark = np.ones((8, 8), bool)
     Pipeline(None, Rep()).run(np.zeros((8, 8, 3), np.uint8), ["repair"], marked=mark)
     assert seen["marked"] is mark
+
+
+def test_on_stage_reports_each_enabled_stage_in_order():
+    seen = []
+    p = Pipeline(colorizer=FakeColorizer(), enhancer=FakeEnhancer())
+    p.run(np.zeros((8, 8, 3), np.uint8), stages=["colorize", "enhance"], on_stage=seen.append)
+    assert seen == ["colorize", "enhance", "done"]
+    seen.clear()
+    p.run(np.zeros((8, 8, 3), np.uint8), on_stage=seen.append)       # missing stages are still reported
+    assert seen == ["detect", "repair", "colorize", "enhance", "done"]

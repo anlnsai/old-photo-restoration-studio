@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 import gradio as gr
@@ -75,7 +77,64 @@ def models_table() -> str:
     return f"<table class='models'><thead><tr><th>Stage</th><th>Model</th><th>Weights</th></tr></thead><tbody>{rows}</tbody></table>"
 
 
+# Live progress. The pipeline reports when each stage starts; within a stage the bar moves by the time that
+# stage is expected to take (seconds per megapixel, learned from the previous runs), and stops at 95% of the
+# stage until it really finishes, so it never runs ahead of the work.
+STAGE_VERBS = {"detect": "Detecting damage", "repair": "Repairing", "colorize": "Colorizing", "enhance": "Enhancing 4×"}
+SEC_PER_MP = {"detect": 0.1, "repair": 0.6, "colorize": 1.8, "enhance": 4.0}     # first guess, then measured
+
+
+def progress_html(pct: float, title: str, sub: str = "", done: bool = False) -> str:
+    return (f"<div class='prog{' done' if done else ''}'><div class='prog-top'><span>{title}</span>"
+            f"<span class='prog-pct'>{pct:.0f}%</span></div><div class='prog-track'>"
+            f"<div class='prog-fill' style='width:{pct:.1f}%'></div></div><div class='prog-sub'>{sub}</div></div>")
+
+
+def run_with_progress(image, ordered, **kwargs):
+    """Run the pipeline in a worker thread; yield (percent, title, subtitle) while it works, then the result."""
+    mp = image.shape[0] * image.shape[1] / 1e6
+    expected = {s: max(SEC_PER_MP[s] * mp, 0.05) for s in ordered}
+    total = sum(expected.values())
+    state = {"stage": None, "t": time.perf_counter(), "times": {}, "result": None, "error": None}
+
+    def on_stage(name):
+        now = time.perf_counter()
+        if state["stage"] is not None:
+            state["times"][state["stage"]] = now - state["t"]
+        state["stage"], state["t"] = name, now
+
+    def work():
+        try:
+            state["result"] = get_default_pipeline().run(image, ordered, on_stage=on_stage, **kwargs)
+        except Exception as e:                       # shown to the user after the loop
+            state["error"] = e
+
+    start = time.perf_counter()
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    while worker.is_alive():
+        stage = state["stage"]
+        if stage in expected:
+            before = sum(expected[s] for s in ordered[:ordered.index(stage)])
+            inside = min(time.perf_counter() - state["t"], 0.95 * expected[stage])
+            pct = 100 * (before + inside) / total
+            title = f"{STAGE_VERBS[stage]}…"
+            sub = f"Step {ordered.index(stage) + 1} of {len(ordered)} · {time.perf_counter() - start:.1f} s"
+        else:
+            pct, title, sub = 0.0, "Starting…", ""
+        yield min(pct, 99.0), title, sub
+        time.sleep(0.2)
+    worker.join()
+    if state["error"] is not None:
+        raise gr.Error(f"Restoration failed: {state['error']}")
+    for name, sec in state["times"].items():           # learn how long each stage takes on this machine
+        if name in SEC_PER_MP and mp > 0:
+            SEC_PER_MP[name] = 0.5 * SEC_PER_MP[name] + 0.5 * sec / mp
+    yield state["result"], time.perf_counter() - start
+
+
 def restore(photo, marks, stages: list, face_weight: float, fix_fading: bool = False, repair_large_damage: bool = False):
+    """Generator: yields live progress for the bar under the button, then the results."""
     if photo is None:
         raise gr.Error("Upload a photo first.")
     if not stages:
@@ -85,8 +144,16 @@ def restore(photo, marks, stages: list, face_weight: float, fix_fading: bool = F
     if marked is not None and marked.shape != image.shape[:2]:      # e.g. an EXIF-rotated upload
         marked = np.array(Image.fromarray(marked.astype(np.uint8) * 255).resize(image.shape[1::-1], Image.NEAREST)) > 0
     ordered = [s for s in ALL_STAGES if s in stages]
-    result = get_default_pipeline().run(image, ordered, face_weight=face_weight, fix_fading=fix_fading,
-                                        repair_large_damage=repair_large_damage, marked=marked)
+    keep = (gr.skip(),) * 4
+    yield (gr.HTML(progress_html(0, "Starting…"), visible=True),) + keep
+    for update in run_with_progress(image, ordered, face_weight=face_weight, fix_fading=fix_fading,
+                                    repair_large_damage=repair_large_damage, marked=marked):
+        if isinstance(update[0], dict):
+            result, seconds = update
+            break
+        yield (progress_html(*update),) + keep
+    # The 4x images take a few seconds to reach the browser (more over a share link); say so instead of a stuck bar.
+    yield (progress_html(99, "Preparing the result…", f"Restored in {seconds:.1f} s · sending the full-resolution images"),) + keep
 
     # Before / after at the same size (the enhanced output is 4x larger).
     out = result["output"]
@@ -104,7 +171,8 @@ def restore(photo, marks, stages: list, face_weight: float, fix_fading: bool = F
     Image.fromarray(out).save(path)
     h, w = out.shape[:2]
     summary = f"**{w} × {h} px** · steps: {', '.join(lbl for lbl, v in STAGE_CHOICES if v in ordered)}"
-    return (before, out), steps, summary + "\n\n" + format_log(result["log"]), gr.DownloadButton(value=str(path), visible=True)
+    done = progress_html(100, "Done", f"{len(ordered)} step{'s' if len(ordered) > 1 else ''} in {seconds:.1f} s", done=True)
+    yield done, (before, out), steps, summary + "\n\n" + format_log(result["log"]), gr.DownloadButton(value=str(path), visible=True)
 
 
 # --------------------------------------------------------------------------- look
@@ -147,6 +215,20 @@ table.models code { font-size: 12px; background: none !important; padding: 0; wo
 #hero-row { align-items: flex-start; }
 #theme-btn { margin-top: 30px; font-size: 13px; }
 #marks-hint { font-size: 12.5px; color: #71717a; margin: 0 2px 6px; }
+#progress, #progress > div, #progress .prose { padding: 0 !important; margin: 0 !important; }
+#progress .wrap, #progress .progress-text, #progress .eta-bar, #progress .meta-text { display: none !important; }  /* Gradio's own timer */
+.prog { padding: 12px 14px 10px; border: 1px solid var(--block-border-color); border-radius: 10px; background: var(--block-background-fill); }
+.prog-top { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 550; margin-bottom: 8px; }
+.prog-pct { font-variant-numeric: tabular-nums; color: var(--body-text-color-subdued); font-weight: 500; }
+.prog-track { height: 6px; border-radius: 999px; background: var(--border-color-primary, #e4e4e7); overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 999px; background: var(--button-primary-background-fill);
+             transition: width 0.25s linear; position: relative; overflow: hidden; }
+.prog:not(.done) .prog-fill::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: prog-shine 1.2s linear infinite; }
+.dark .prog:not(.done) .prog-fill::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); }
+@keyframes prog-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.prog-sub { font-size: 12px; color: var(--body-text-color-subdued); margin-top: 7px; min-height: 14px; font-variant-numeric: tabular-nums; }
+.prog.done .prog-fill { background: #16a34a; }
 footer { display: none !important; }
 """
 
@@ -195,6 +277,7 @@ with gr.Blocks(title="Old Photo Restoration Studio", fill_width=True) as demo:
                                        brush=gr.Brush(colors=["#eb4034"], color_mode="fixed", default_size=14),
                                        eraser=gr.Eraser())
             go = gr.Button("Restore photo", variant="primary", elem_id="restore-btn")
+            progress = gr.HTML(visible=False, elem_id="progress")
             with gr.Accordion("Settings", open=False):
                 stages = gr.CheckboxGroup(STAGE_CHOICES, value=list(ALL_STAGES), label="Steps")
                 face_weight = gr.Slider(0.0, 1.0, value=0.7, step=0.1, label="Face restoration strength",
@@ -223,10 +306,11 @@ with gr.Blocks(title="Old Photo Restoration Studio", fill_width=True) as demo:
 
     photo.change(to_editor, photo, marks, show_progress="hidden")
     theme_btn.click(None, None, None, js=THEME_TOGGLE_JS)
-    # While a photo is being restored the button says so; the result area is not covered by a progress overlay.
-    go.click(lambda: gr.Button("Restoring…", interactive=False), None, go, show_progress="hidden", queue=False) \
-      .then(restore, [photo, marks, stages, face_weight, fix_fading, repair_large], [compare, gallery, details, download],
-            show_progress="hidden") \
+    # While a photo is being restored the button says so and a live progress bar sits under it; the result area is not covered.
+    go.click(lambda: (gr.Button("Restoring…", interactive=False), gr.HTML(progress_html(0, "Starting…"), visible=True)),
+             None, [go, progress], show_progress="hidden", queue=False) \
+      .then(restore, [photo, marks, stages, face_weight, fix_fading, repair_large],
+            [progress, compare, gallery, details, download], show_progress="hidden") \
       .then(lambda: gr.Button("Restore photo", interactive=True), None, go, show_progress="hidden", queue=False)
     demo.load(models_table, None, models_md)
 

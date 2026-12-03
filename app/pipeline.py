@@ -17,7 +17,7 @@ from __future__ import annotations
 import inspect
 import sys
 from pathlib import Path
-from typing import Dict, Optional, Sequence
+from typing import Callable, Dict, Optional, Sequence
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -52,13 +52,14 @@ class Pipeline:
 
     def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
             face_weight: Optional[float] = None, fix_fading: bool = False, repair_large_damage: bool = False,
-            marked: Optional[np.ndarray] = None) -> Dict:
+            marked: Optional[np.ndarray] = None, on_stage: Optional[Callable[[str], None]] = None) -> Dict:
         """Run the enabled stages in order and return every intermediate image plus a log.
 
         ``fix_fading=True`` lets the repair stage correct fading on a color photo too (it then changes the whole
         photo); by default a color photo is changed only where damage was found. ``repair_large_damage=True`` also
         repairs large detected regions (tears, stains), which the repair stage skips by default. ``marked`` is damage the user
-        painted (H x W, nonzero = damaged): it is always repaired, whatever the detector found."""
+        painted (H x W, nonzero = damaged): it is always repaired, whatever the detector found. ``on_stage`` is called with
+        each stage's name just before it runs and with ``"done"`` at the end (the app uses it for its progress bar)."""
         out: Dict = {"input": image, "mask": None, "log": list(self.load_errors)}
         log = out["log"]
         mask = None
@@ -66,6 +67,11 @@ class Pipeline:
         def missing(name: str) -> None:
             log.append(f"{name}: skipped (not available yet)")
 
+        def starting(name: str) -> None:
+            if on_stage is not None and name in stages:
+                on_stage(name)
+
+        starting("detect")
         if "detect" in stages:
             if self.detector is None:
                 missing("detect")
@@ -74,6 +80,7 @@ class Pipeline:
                 out["mask"] = mask
                 log.append(f"detect: {100 * float(np.mean(mask > 0)):.2f}% of pixels flagged")
 
+        starting("repair")
         if "repair" in stages:
             if self.restorer is None:
                 missing("repair")
@@ -93,6 +100,7 @@ class Pipeline:
                 log.append("repair: done" + (f" (damage covered {100 * info['mask_ratio']:.1f}% of pixels)" if "mask_ratio" in info else "") + note)
         out["repaired"] = image
 
+        starting("colorize")
         if "colorize" in stages:
             if self.colorizer is None:
                 missing("colorize")
@@ -108,6 +116,7 @@ class Pipeline:
                            else f"colorize: skipped ({info['reason']})")
         out["colorized"] = image
 
+        starting("enhance")
         if "enhance" in stages:
             if self.enhancer is None:
                 missing("enhance")
@@ -121,6 +130,8 @@ class Pipeline:
                            + ("; faces are AI-restored" if info.get("faces_restored") else "") + (f"; {info['note']}" if info.get("note") else "") if info.get("ran")
                            else f"enhance: skipped ({info.get('reason', '')})")
         out["output"] = image
+        if on_stage is not None:
+            on_stage("done")
         return out
 
 
