@@ -41,4 +41,9 @@ Figures saved by the notebooks. Every example figure shows **best cases chosen b
 
 * **Stage:** whole pipeline (notebook `06_pipeline_and_evaluation`, section 6)
 * **Contents:** PSNR, SSIM, LPIPS and Delta E for each ablation run (input, OpenCV baseline, repair only, repair + colorize, all stages, all minus one stage) on the 40 OpenPhoto test photos, with every photo colorized by `ddcolor_artistic`.
-* **Note:** notebook 06 draws no example figure: none of its 40 test photos met the fixed success rule. The best cases are in the figures above and in `pipeline_examples.png`.
+
+## `s6_best_of_test_photos.png`
+
+* **Stage:** whole pipeline (notebook `06_pipeline_and_evaluation`, section 7)
+* **Contents:** the four of notebook 06's 40 OpenPhoto test photos whose final output gained the most over the damaged photo (LPIPS): damaged, repaired, colorized, all stages 4×, clean original.
+* **Selection:** ranked by LPIPS gain only. None of the 40 meets the success rule used for the other figures: on three of them most thin scratches are left after the repair, and on `test_0499` colorization adds little. Notebook 06 also shows `pipeline_examples.png`, the best cases from the full test split.
