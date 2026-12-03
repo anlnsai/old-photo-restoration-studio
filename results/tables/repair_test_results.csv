@@ -1,0 +1,8 @@
+method,PSNR (dB) ↑,SSIM ↑,LPIPS ↓,PSNR inside damage (dB) ↑,RGB PSNR (dB) ↑,Delta E ↓,Runtime (ms) ↓
+Unrepaired input,21.653,0.855,0.172,16.734,18.582,14.174,228.515
+Classical (inpaint + denoise + contrast),20.119,0.825,0.225,15.996,17.83,14.208,998.652
+"Wan et al., published weights",21.765,0.806,0.209,17.064,18.681,14.02,757.72
+"Wan et al., fine-tuned",23.847,0.832,0.195,20.561,19.828,12.592,778.86
+Earlier repair (gray output),28.727,0.886,0.133,21.564,21.964,10.469,424.791
+Our repair (default),25.615,0.885,0.145,19.789,20.427,12.749,448.985
+"Our repair, fix fading on",28.478,0.89,0.139,20.827,21.733,11.669,456.833

@@ -1,0 +1,6 @@
+,"ARTeFACT test, 42 items","ARTeFACT test, 42 items","ARTeFACT test, 42 items","ARTeFACT test, 42 items","ARTeFACT test, 8 photographs","ARTeFACT test, 8 photographs","ARTeFACT test, 8 photographs","ARTeFACT test, 8 photographs","OpenPhoto test, 497 photos","OpenPhoto test, 497 photos","OpenPhoto test, 497 photos"
+,flagged (%),"recall, large damage","recall, small damage",precision,flagged (%),"recall, large damage","recall, small damage",precision,OpenPhoto recall,OpenPhoto precision,OpenPhoto IoU
+detector,,,,,,,,,,,
+"Notebook 02 (as delivered), t=0.5",0.744,0.02,0.0,0.498,1.084,0.062,0.0,0.448,0.039,0.201,0.034
+"OpenPhoto-adapted, t=0.7",6.256,0.065,0.055,0.172,1.905,0.064,0.082,0.308,0.78,0.547,0.474
+"Trained on real damage (default), t=0.6",7.703,0.153,0.132,0.298,8.452,0.215,0.221,0.224,0.64,0.572,0.433

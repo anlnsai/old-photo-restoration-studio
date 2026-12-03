@@ -1,9 +1,0 @@
-{
-  "upscaler": "Real-ESRGAN x4",
-  "face_restorer": "GFPGAN",
-  "detail": 0.5,
-  "face_weight": 0.7,
-  "mean_lpips_real_esrgan": 0.1904,
-  "mean_lpips_bicubic": 0.3246,
-  "rule": "lower LPIPS than bicubic without losing more than 1 dB PSNR; GFPGAN only where it lowers LPIPS on faces (notebook 05, section 8b)"
-}

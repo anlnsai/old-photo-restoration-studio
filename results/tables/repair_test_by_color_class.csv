@@ -1,0 +1,4 @@
+,photos,"RGB PSNR, input","RGB PSNR, earlier repair","RGB PSNR, our repair","Delta E, input","Delta E, our repair",repaired (% of pixels),tone corrected (%),changed outside the mask (%),class kept after repair (%)
+gray,156,18.52,21.48,21.59,13.7,10.93,3.92,95.51,87.97,98.72
+sepia,136,17.66,22.68,20.93,16.24,14.22,3.83,94.12,93.7,89.71
+color,205,19.25,21.86,19.21,13.16,13.16,1.09,0.0,0.0,99.51

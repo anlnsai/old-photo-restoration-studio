@@ -1,8 +1,0 @@
-{
-  "colorizer": "ddcolor_artistic",
-  "model_id": "piddnad/ddcolor_artistic",
-  "chroma_scale": 0.5,
-  "mean_lpips": 0.2606,
-  "mean_delta_e": 12.834,
-  "rule": "helps LPIPS; lowest mean LPIPS; ties by photos won (notebook 04, section 7b)"
-}

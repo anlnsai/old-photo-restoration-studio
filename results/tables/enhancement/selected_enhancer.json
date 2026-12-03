@@ -1,0 +1,11 @@
+{
+  "upscaler": "Real-ESRGAN x4",
+  "face_restorer": "GFPGAN v1.4",
+  "detail": 0.5,
+  "face_weight": 0.7,
+  "mean_lpips_bicubic": 0.292,
+  "mean_lpips_real_esrgan": 0.203,
+  "psnr_gain_db": 0.44,
+  "faces_improved": "7 of 7",
+  "rule": "keep Real-ESRGAN if LPIPS is lower than bicubic and PSNR drops by at most 1 dB; keep GFPGAN if LPIPS is lower on photos with a restored face (notebook 05, section 6.4)"
+}

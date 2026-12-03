@@ -19,6 +19,7 @@ pair stays pixel-aligned.
 
 from __future__ import annotations
 
+import io
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,7 @@ from typing import Dict, Optional, Tuple
 import cv2
 import numpy as np
 import torch
+from PIL import Image
 from torch.utils.data import Dataset
 
 HF_REPO_ID = "joshuachin/openphoto-restore-dataset"
@@ -55,6 +57,24 @@ class OpenPhotoArrays:
         return len(self.ids)
 
 
+def _read_split_images(hf_split: str, cache_dir: Optional[Path]):
+    """The ``pristine_image`` and ``damaged_image`` columns (encoded image bytes) of one official split."""
+    import pyarrow.parquet as pq
+    from huggingface_hub import HfApi, hf_hub_download
+
+    files = sorted(f for f in HfApi().list_repo_files(HF_REPO_ID, repo_type="dataset")
+                   if f.startswith(f"data/{hf_split}-") and f.endswith(".parquet"))
+    if not files:
+        raise FileNotFoundError(f"no Parquet files for split {hf_split!r} in {HF_REPO_ID}")
+    pristine, damaged = [], []
+    for f in files:
+        path = hf_hub_download(HF_REPO_ID, f, repo_type="dataset", cache_dir=str(cache_dir) if cache_dir else None)
+        table = pq.read_table(path, columns=["pristine_image", "damaged_image"])
+        pristine += table.column("pristine_image").to_pylist()
+        damaged += table.column("damaged_image").to_pylist()
+    return pristine, damaged
+
+
 def load_openphoto_split(
     hf_split: str,
     size: int = 512,
@@ -64,8 +84,6 @@ def load_openphoto_split(
 
     A decoded ``.npz`` cache is written next to the HF cache so reruns skip decoding.
     """
-    from datasets import load_dataset  # pip install datasets
-
     cache_dir = Path(cache_dir) if cache_dir is not None else None
     npz_path = cache_dir / f"openphoto_{hf_split}_{size}.npz" if cache_dir else None
 
@@ -73,16 +91,16 @@ def load_openphoto_split(
         data = np.load(npz_path)
         pristine, damaged, ids = data["pristine"], data["damaged"], data["ids"]
     else:
-        # Fetch only the requested split's files (the test split is ~0.4 GB, the train split ~4 GB).
-        ds = load_dataset(HF_REPO_ID, data_files={hf_split: f"data/{hf_split}-*.parquet"}, split=hf_split,
-                          cache_dir=str(cache_dir) if cache_dir else None)
-        n = len(ds)
+        # Fetch only the requested split's Parquet files (the test split is ~0.4 GB, the train split ~4 GB) and read
+        # them directly. Recent `datasets` versions stop with ExpectedMoreSplitsError when one split is requested
+        # on its own, so the library's loader is not used. Files are read in name order, so row i is row i of the split.
+        rows_p, rows_d = _read_split_images(hf_split, cache_dir)
+        n = len(rows_p)
         pristine = np.empty((n, size, size, 3), dtype=np.uint8)
         damaged = np.empty((n, size, size, 3), dtype=np.uint8)
         for i in range(n):
-            row = ds[i]
-            p = np.asarray(row["pristine_image"].convert("RGB"))
-            d = np.asarray(row["damaged_image"].convert("RGB"))
+            p = np.asarray(Image.open(io.BytesIO(rows_p[i]["bytes"])).convert("RGB"))
+            d = np.asarray(Image.open(io.BytesIO(rows_d[i]["bytes"])).convert("RGB"))
             if d.shape[:2] != p.shape[:2]:  # keep the pair aligned
                 d = cv2.resize(d, (p.shape[1], p.shape[0]), interpolation=cv2.INTER_AREA)
             pristine[i] = _square(p, size)

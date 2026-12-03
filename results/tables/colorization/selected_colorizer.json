@@ -1,0 +1,8 @@
+{
+  "colorizer": "ddcolor_artistic",
+  "model_id": "piddnad/ddcolor_artistic",
+  "chroma_scale": 0.5,
+  "mean_lpips": 0.3061,
+  "photos": 150,
+  "rule": "helps LPIPS; lowest mean LPIPS; ties (bootstrap 95% CI contains 0) by photos won (notebook 04, section 5)"
+}

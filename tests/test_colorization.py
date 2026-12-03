@@ -31,9 +31,17 @@ def test_classes(color_image):
     assert is_grayscale(to_gray(color_image)) and not is_grayscale(color_image)
 
 
-def test_color_input_skips_colorization(color_image):
+def test_color_input_is_colorized_by_default(color_image):
+    """Every photo is colorized, color photos included (COLORIZE_ALL)."""
     fake = FakePipeline()
     c = Colorizer(fake)
+    c.colorize(color_image)
+    assert fake.calls == 1 and c.last_info["ran"] and c.last_info["kind"] == "color"
+
+
+def test_skip_rule_when_colorize_all_is_off(color_image):
+    fake = FakePipeline()
+    c = Colorizer(fake, colorize_all=False)
     out = c.colorize(color_image)
     assert fake.calls == 0 and not c.last_info["ran"] and np.array_equal(out, color_image)
 
@@ -91,9 +99,7 @@ def test_default_is_half_strength_and_full_strength_is_available(color_image):
 def test_default_weights_are_pinned():
     import re
 
-    from src.colorization import DDCOLOR_REVISION, DDCOLOR_REPO_COMMIT, DEFAULT_MODEL_ID
-
-    from src.colorization import DDCOLOR_REVISIONS
+    from src.colorization import DDCOLOR_REVISION, DDCOLOR_REVISIONS, DDCOLOR_REPO_COMMIT, DEFAULT_MODEL_ID
 
     assert DEFAULT_MODEL_ID == "piddnad/ddcolor_artistic"
     assert re.fullmatch(r"[0-9a-f]{40}", DDCOLOR_REVISION) and DDCOLOR_REVISION.startswith("aa10f72f")
@@ -102,9 +108,9 @@ def test_default_weights_are_pinned():
 
 
 def test_kind_from_the_caller_decides(color_image):
-    """The pipeline passes the repair stage's class of the original photo: 'color' is never colorized."""
+    """With the skip rule on, the repair stage's class of the original photo decides: 'color' is not colorized."""
     fake = FakePipeline()
-    c = Colorizer(fake)
+    c = Colorizer(fake, colorize_all=False)
     out = c.colorize(to_gray(color_image), kind="color")
     assert fake.calls == 0 and not c.last_info["ran"] and c.last_info["kind"] == "color"
     c.colorize(to_gray(color_image), kind="sepia")

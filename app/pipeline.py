@@ -48,6 +48,7 @@ class Pipeline:
         self.detector, self.restorer = detector, restorer
         self.colorizer, self.enhancer = colorizer, enhancer
         self.load_errors: list = []
+        self.models: list = []          # (stage, model, weights) of what is loaded, shown in the app
 
     def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
             face_weight: Optional[float] = None, fix_fading: bool = False, repair_large_damage: bool = False,
@@ -125,31 +126,61 @@ class Pipeline:
 
 _default: Optional[Pipeline] = None
 
+# The DDColor network code (the weights come from Hugging Face). Cloned next to this repository on first use,
+# at the commit the notebooks were run with.
+DDCOLOR_REPO = "https://github.com/piddnad/DDColor.git"
+DDCOLOR_COMMIT = "2adb63f"
+
+
+def _ddcolor_dir() -> Optional[str]:
+    """Return a DDColor checkout: next to the repository, or /content/DDColor in Colab. Clone it if missing."""
+    import subprocess
+
+    for d in (ROOT.parent / "DDColor", Path("/content/DDColor")):
+        if (d / "ddcolor").exists():
+            return str(d)
+    target = ROOT.parent / "DDColor"
+    subprocess.run(["git", "clone", "--quiet", DDCOLOR_REPO, str(target)], check=True)
+    subprocess.run(["git", "-C", str(target), "checkout", "--quiet", DDCOLOR_COMMIT], check=True)
+    return str(target)
+
 
 def get_default_pipeline() -> Pipeline:
-    """Build the default pipeline once. Each stage loads on its own; one that fails to load
-    (missing package, no weights) is left out and the reason is shown in the log."""
+    """Build the default pipeline once, with the same models and settings as the notebooks.
+
+    Each stage loads on its own; one that fails to load (missing package, no weights) is left out and the
+    reason is shown in the log. ``pipeline.models`` lists what was loaded, for the app's "Models" panel."""
     global _default
     if _default is None:
         p = Pipeline()
+        p.models = []
         try:
-            from src.stage3 import load_repair_pipeline
+            from src.stage3 import DETECTOR_THRESHOLD, REAL_DETECTOR_CKPT, TONE_CKPT, load_repair_pipeline
 
-            repair = load_repair_pipeline()
+            repair = load_repair_pipeline()          # real-damage detector (t=0.6) + tone network + LaMa (notebook 03)
             p.detector, p.restorer = repair.detector, repair
+            p.models += [("Detect damage", "U-Net fine-tuned on OpenPhoto and real damage (ARTeFACT)",
+                          f"models/{REAL_DETECTOR_CKPT.name}, threshold {DETECTOR_THRESHOLD}"),
+                         ("Repair", "Tone-correction network (gray and sepia photos)", f"models/{TONE_CKPT.name}"),
+                         ("Repair", "LaMa inpainting (big-lama), pretrained", "downloaded on first use")]
         except Exception as exc:  # noqa: BLE001
             p.load_errors.append(f"detect/repair unavailable: {type(exc).__name__}: {exc}")
         try:
-            from src.colorization import Colorizer
-            ddcolor_dir = ROOT.parent / "DDColor"
-            p.colorizer = Colorizer(ddcolor_dir=str(ddcolor_dir) if ddcolor_dir.exists() else None)
+            from src.colorization import COLORIZE_ALL, DDCOLOR_REVISION, DEFAULT_CHROMA_SCALE, DEFAULT_MODEL_ID, Colorizer
+
+            p.colorizer = Colorizer(model_id=DEFAULT_MODEL_ID, chroma_scale=DEFAULT_CHROMA_SCALE,   # chosen in notebook 04
+                                    colorize_all=COLORIZE_ALL, ddcolor_dir=_ddcolor_dir())
+            p.models.append(("Colorize", f"DDColor ({DEFAULT_MODEL_ID.split('/')[-1]}), half strength, every photo",
+                             f"{DEFAULT_MODEL_ID} @ {DDCOLOR_REVISION[:8]}"))
         except Exception as exc:  # noqa: BLE001 - report any load failure to the user
             p.load_errors.append(f"colorize unavailable: {type(exc).__name__}: {exc}")
         try:
-            from src.enhancement import Enhancer, load_models
+            from src.enhancement import DEFAULT_DETAIL, Enhancer, load_models
 
             up, gfp = load_models(model_dir=str(ROOT / "models"))
-            p.enhancer = Enhancer(up, gfp)
+            p.enhancer = Enhancer(up, gfp, scale=4.0, face_weight=0.7, detail=DEFAULT_DETAIL)   # as in notebook 05
+            p.models += [("Enhance", "Real-ESRGAN x4plus, 4x upscaling", "RealESRGAN_x4plus.pth"),
+                         ("Enhance", "GFPGAN v1.4, face restoration", "GFPGANv1.4.pth")]
         except Exception as exc:  # noqa: BLE001
             p.load_errors.append(f"enhance unavailable: {type(exc).__name__}: {exc}")
         _default = p

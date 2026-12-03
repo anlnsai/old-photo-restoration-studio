@@ -11,4 +11,4 @@ All model work happens in Google Colab notebooks (T4 GPU), one folder per pipeli
 | `05_enhancement/` | `05_enhancement.ipynb` | Ashok |
 | `06_pipeline_and_evaluation/` | `06_pipeline_and_evaluation.ipynb` | Diaesh and Ashok |
 
-Each stage folder also holds that stage's small outputs (sample images, plots) that the report needs.
+Each stage folder holds only its notebook. Tables and figures a notebook produces are saved under `results/tables/` and `results/figures/` (the colorization and enhancement notebooks use a subfolder each). Every notebook opens with a contents list that links to its sections.

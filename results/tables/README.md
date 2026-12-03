@@ -1,6 +1,22 @@
 # tables
 
-Result tables from the repair notebook (`notebooks/03_repair/03_repair.ipynb`). All scores are on the 497 held-out OpenPhoto Restore test photos at 512 x 512, measured on luminance (BT.601 Y) against the clean original.
+Result tables written by the notebooks. Each notebook shows its tables in full; the files here are the ones the report and the README cite.
+
+## Current notebooks
+
+| File | Notebook | Contents |
+|---|---|---|
+| `repair_test_results.csv` | 03, Table 2 | Seven repair methods on the 497 OpenPhoto test photos: PSNR, SSIM, LPIPS (luminance), PSNR inside the reference damage mask, RGB PSNR, Delta E, runtime |
+| `repair_test_by_color_class.csv` | 03, Table 3 | Our repair by color class of the damaged photo (gray, sepia, color) |
+| `repair_detector_real_damage.csv` | 03, Table 5 | The three damage detectors on held-out real damage (ARTeFACT) and on OpenPhoto |
+| `enhancement/selected_enhancer.json` | 05, section 6.4 | The enhancement models kept by the selection rule: Real-ESRGAN x4 (detail 0.5) and GFPGAN v1.4 on faces (weight 0.7) |
+| `colorization/selected_colorizer.json` | 04, section 5 | The colorizer chosen by the selection rule: `ddcolor_artistic` at `chroma_scale` 0.5 (mean LPIPS 0.306 on 150 photos) |
+
+The per-photo tables (repair, colorization, enhancement) and the other tables of notebooks 04 and 05 are written to `results/tables/` when a notebook runs; they are not committed, and their values are in the notebooks' tables.
+
+## Earlier versions
+
+The tables below come from earlier versions of notebooks 03 and 06 (before the detector trained on real damage, and before every photo was colorized). They are kept because the report's earlier drafts cite them.
 
 ## `s2_repair_ablation.csv`
 

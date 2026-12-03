@@ -1,26 +1,22 @@
 # app
 
-Gradio demo for Hugging Face Spaces: upload a photo, choose the stages to run, compare every step, download the result.
+Gradio app (Hugging Face Spaces or local): upload an old photo, restore it, compare before and after, download the result.
 
 | File | Contents |
 |---|---|
-| `app.py` | Gradio interface: upload with a brush to paint over tears and cracks (painted damage is always repaired), stage checkboxes, *fix fading* and *repair every detected region* options, face-restoration strength slider, stage-by-stage gallery, log of what ran, download button |
-| `pipeline.py` | `Pipeline.run()` / `run_pipeline()`: runs detect, repair, colorize, enhance in order and returns every intermediate image plus a log. Also `prepare_image()` (EXIF rotation, alpha flattened on white, RGB) |
-| `requirements.txt` | Packages shared by Spaces and the Colab notebooks (lower bounds for now; freeze after the first full Colab run) |
+| `app.py` | The interface: photo upload with a brush (painted tears and cracks are always repaired), a *Restore photo* button, a before/after slider, every step side by side, a details tab with what each step did and the models loaded, and a full-resolution download. Settings: which steps run, face restoration strength, *fix fading* and *repair large detected regions* on color photos. Four example photos are in `examples/` |
+| `pipeline.py` | `Pipeline.run()` / `run_pipeline()`: runs detect, repair, colorize, enhance in order and returns every intermediate image plus a log. `get_default_pipeline()` loads the same models and settings as the notebooks. Also `prepare_image()` (EXIF rotation, alpha flattened on white, RGB) |
+| `requirements.txt` | Packages shared by Spaces and the Colab notebooks |
 
-The stage code is in `src/`:
+**Models** (the same as in notebooks 03 to 05; the *Models* panel in the app lists what was loaded):
 
-| Stage | Module | Owner |
+| Step | Model | Weights |
 |---|---|---|
-| Detect + repair (Stage 3) | `src/stage3.py` assembles `src/damage_detection.py`, `src/tone.py`, `src/inpaint.py` | Sai Krishna, Diaesh |
-| Colorize | `src/colorization.py` | Ashok |
-| Enhance | `src/enhancement.py` | Ashok |
-| Metrics | `src/metrics.py` | shared |
+| Detect damage | U-Net fine-tuned on OpenPhoto and real damage (ARTeFACT), threshold 0.6 | `models/damage_detection_unet_real.pt` (committed) |
+| Repair | Tone-correction network (gray and sepia photos) + LaMa inpainting | `models/repair_tone_curve.pt` (committed); LaMa downloaded on first use |
+| Colorize | DDColor `ddcolor_artistic`, half strength, every photo (selected in notebook 04) | Hugging Face `piddnad/ddcolor_artistic`, revision `aa10f72f`; the DDColor code is cloned next to the repository on first use |
+| Enhance | Real-ESRGAN x4plus (4x) + GFPGAN v1.4 on faces, face weight 0.7 | downloaded into `models/` on first use (not committed) |
 
-**Order and hand-over:** detect -> repair -> colorize -> enhance. Each stage receives the previous stage's output. Stage 3 returns a color photo changed only where it is damaged, or a repaired gray or sepia photo that keeps its own tint (the repair never turns a photo gray). The pipeline passes the repair stage's color class of the original photo to colorization, which colors only gray and sepia photos; enhancement upscales the result and keeps the colors it receives.
+**Order and hand-over:** detect → repair → colorize → enhance. Each step receives the previous step's output. The repair never changes a photo's colors: a color photo is changed only where it is damaged, and a gray or sepia photo keeps its own tint. Every photo is then colorized, color photos included, and enhancement upscales the result and keeps the colors it receives. A step that fails to load (missing package or weights) is skipped and the reason is shown in the details tab.
 
-Any stage can be replaced by an object with `predict(image) -> mask` (detector) or `restore(image, mask) -> image` (repair). A stage that fails to load (missing package or weights) is skipped and the reason is shown in the log.
-
-First use downloads about 200 MB of LaMa weights (Stage 3) plus the Real-ESRGAN, GFPGAN and DDColor weights.
-
-Run locally: `python app/app.py`.
+**Run locally:** `pip install -r app/requirements.txt`, then `python app/app.py` (add `--share` in Colab for a public link). The first run downloads about 1.7 GB of weights.

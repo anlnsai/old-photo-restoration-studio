@@ -21,7 +21,9 @@ from src.gpu import free_gpu, is_oom
 
 log = logging.getLogger("colorizer")
 
-DEFAULT_MODEL_ID = "piddnad/ddcolor_artistic"   # selected in notebook 04, section 7b; memory fallback: "piddnad/ddcolor_paper_tiny"
+# ddcolor_artistic was chosen in notebook 04 (section 5): lowest LPIPS of the three colorizers when every photo is
+# colorized (0.008 lower than ddcolor_modelscope, 95% CI 0.003 to 0.014). Memory fallback: "piddnad/ddcolor_paper_tiny".
+DEFAULT_MODEL_ID = "piddnad/ddcolor_artistic"
 DEFAULT_INPUT_SIZE = 512
 
 # Skip-rule thresholds (Lab chroma / hue spread). First guesses; tuned in notebook 04.
@@ -77,14 +79,13 @@ def to_sepia(rgb: np.ndarray) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------- model
-# The weights are pinned so every run uses the same checkpoint (Hugging Face revisions of the two DDColor checkpoints
-# compared in notebook 04; piddnad/ddcolor_modelscope is from 2024-01-29). The code that defines the network is the
-# DDColor repository at commit 2adb63f (2026-01-18).
+# The weights are pinned so every run uses the same checkpoint (Hugging Face revisions, both 2024-01-29).
+# The code that defines the network is the DDColor repository at commit 2adb63f (2026-01-18).
 DDCOLOR_REVISIONS = {
     "piddnad/ddcolor_artistic": "aa10f72fffc89a6658e37b48556050b4d9a26f63",
     "piddnad/ddcolor_modelscope": "060f67494e31883a4b13cb27f889f3154847ada4",
 }
-DDCOLOR_REVISION = DDCOLOR_REVISIONS[DEFAULT_MODEL_ID]          # the default checkpoint's revision
+DDCOLOR_REVISION = DDCOLOR_REVISIONS[DEFAULT_MODEL_ID]
 DDCOLOR_REPO_COMMIT = "2adb63f"
 
 
@@ -122,7 +123,7 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
 
     repo = model_id if os.path.isdir(model_id) or "/" in model_id else f"piddnad/{model_id}"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    pinned = {"revision": DDCOLOR_REVISIONS[repo]} if repo in DDCOLOR_REVISIONS else {}      # both compared checkpoints are pinned
+    pinned = {"revision": DDCOLOR_REVISIONS[repo]} if repo in DDCOLOR_REVISIONS else {}   # the two DDColor checkpoints we use are pinned
     model = DDColorHF.from_pretrained(repo, **pinned).to(device).eval()
     return ColorizationPipeline(model, input_size=input_size, device=device)
 
@@ -130,18 +131,25 @@ def load_ddcolor(model_id: str = DEFAULT_MODEL_ID, input_size: int = DEFAULT_INP
 # DDColor at full strength is more vivid than real photos (colorfulness 45 against 32 for the originals) and its
 # LPIPS to the original is lowest at 0.25 to 0.5 of the color (notebook 04, section 7b). Half strength is the default.
 DEFAULT_CHROMA_SCALE = 0.5
+# Every photo is colorized, color photos included (project decision, 2026-12-03). The repair keeps a color photo's
+# colors; the colorizer then predicts new colors from its lightness. On the color OpenPhoto test photos this is worse
+# on average than keeping their colors (notebook 04, section 4), so ``colorize_all=False`` restores the skip rule.
+COLORIZE_ALL = True
 
 
 class Colorizer:
-    """DDColor wrapper with the 'already in color' skip rule.
+    """DDColor wrapper. By default every photo is colorized (``colorize_all=True``); with ``colorize_all=False`` a
+    photo that already has color is returned unchanged (the 'already in color' skip rule).
 
     ``chroma_scale`` multiplies DDColor's color (1.0 = DDColor as it is, 0.0 = gray); see ``blend_chroma``.
     ``last_info`` records what happened on the latest call: ``ran``, ``kind``, ``reason``, ``chroma_scale``.
     """
 
-    def __init__(self, pipeline=None, enabled: bool = True, chroma_scale: float = DEFAULT_CHROMA_SCALE, **load_kwargs):
+    def __init__(self, pipeline=None, enabled: bool = True, chroma_scale: float = DEFAULT_CHROMA_SCALE,
+                 colorize_all: bool = COLORIZE_ALL, **load_kwargs):
         self.pipeline = pipeline if pipeline is not None else load_ddcolor(**load_kwargs)
         self.enabled = enabled
+        self.colorize_all = colorize_all
         self.chroma_scale = chroma_scale
         self.last_info: dict = {}
 
@@ -150,15 +158,16 @@ class Colorizer:
         """image: H x W x 3 uint8 RGB. Returns uint8 RGB of the same size.
 
         ``kind`` ('gray', 'sepia' or 'color') is the class of the original photo when the caller already knows it
-        (the pipeline passes the repair stage's decision), so a color photo is never colorized because its repaired
-        version happens to fall on the other side of a threshold. Without it the photo is classified here."""
+        (the pipeline passes the repair stage's decision); it is reported in ``last_info``. With the skip rule on
+        (``colorize_all=False``) a 'color' photo is not colorized unless ``force=True``."""
         kind = kind or classify_color(image)
         if not self.enabled:
             self.last_info = dict(ran=False, kind=kind, reason="colorization switched off")
-        elif kind == "color" and not force:
+        elif kind == "color" and not (force or self.colorize_all):
             self.last_info = dict(ran=False, kind=kind, reason="photo already has color")
         else:
-            self.last_info = dict(ran=True, kind=kind, reason="gray/sepia input colorized", chroma_scale=self.chroma_scale)
+            reason = "color photo recolored (every photo is colorized)" if kind == "color" else f"{kind} photo colorized"
+            self.last_info = dict(ran=True, kind=kind, reason=reason, chroma_scale=self.chroma_scale)
         log.info("%s", self.last_info)
         if not self.last_info["ran"]:
             return image

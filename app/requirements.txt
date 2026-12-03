@@ -9,7 +9,7 @@ scikit-image
 lpips
 pandas
 matplotlib
-gradio>=4
+gradio>=6
 huggingface_hub
 timm
 einops
