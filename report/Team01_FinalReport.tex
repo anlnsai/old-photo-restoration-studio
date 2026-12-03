@@ -1,0 +1,456 @@
+\RequirePackage{xurl}
+\PassOptionsToPackage{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}{hyperref}
+\documentclass[man,12pt,floatsintext,biblatex]{apa7}
+
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{csquotes}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize\linespread{1.0}\selectfont,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!65},
+  stringstyle=\color{black!80},
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!30},
+  showstringspaces=false,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+\graphicspath{{../results/figures/}{../results/figures/colorization/}{../results/figures/enhancement/}}
+\addbibresource{references.bib}
+\DeclareFieldFormat{doi}{%
+  \ifhyperref
+    {\href{https://doi.org/#1}{\nolinkurl{https://doi.org/}\allowbreak\nolinkurl{#1}}}
+    {\nolinkurl{https://doi.org/}\allowbreak\nolinkurl{#1}}}
+\AtBeginBibliography{%
+  \setlength{\bibitemsep}{0pt}%
+  \setlength{\parskip}{0pt}%
+  \sloppy
+}
+\widowpenalty=10000
+\clubpenalty=10000
+
+\title{Old Photo Restoration Studio: A Modular Four-Stage Computer Vision Pipeline for Automated Archival Photograph Restoration}
+\shorttitle{OLD PHOTO RESTORATION STUDIO}
+
+\authorsnames{Diaesh Antony, N L N Sai Krishna Akula, Ashok Bhairwal}
+\authorsaffiliations{{Shiley-Marcos School of Engineering, University of San Diego (AAI-521 Group 1)}}
+
+\authornote{
+  This technical report was prepared by AAI-521 Group 1 (Team 01) for AAI-521: Applied Computer Vision for AI in the Master of Science in Applied Artificial Intelligence (MS-AAI) program at the University of San Diego, instructed by Rajesh Soni, M.S., and submitted on December 6, 2026.
+
+  Author contributions: Diaesh Antony led photo repair, the classical OpenCV baseline, shared pipeline integration, and the project presentation; N L N Sai Krishna Akula led data ingestion, preprocessing, U-Net damage detection, and the technical report; Ashok Bhairwal led image colorization, super-resolution and face enhancement, and the Gradio web application.
+
+  Source code, trained checkpoints, evaluation results, and the interactive Gradio studio are publicly available on GitHub at \url{https://github.com/diaeshantony-usd/old-photo-restoration-studio}. Correspondence concerning this report should be addressed to AAI-521 Group 1, Shiley-Marcos School of Engineering, University of San Diego, 5998 Alcal\'a Park, San Diego, CA 92110.
+}
+
+\abstract{
+Old archival photographs often suffer from multiple problems at the same time, including physical tears, scratches, dust, fading, yellow sepia casts, missing color, and blurry low resolution. Using a single neural network to fix all of these issues together frequently causes blotchy patches or shifts the original colors. This report presents Old Photo Restoration Studio, a modular four-stage computer vision pipeline and interactive Gradio web application built for automated and user-guided photo restoration (\url{https://github.com/diaeshantony-usd/old-photo-restoration-studio}). After testing alternative models such as a ResNet-34 U-Net, classical OpenCV filters, a dual variational autoencoder (VAE) translator, and competing colorizers, our final end-to-end pipeline combines four specialized stages: (1) a lightweight 4-level U-Net (1.95 million parameters) trained on synthetic and real damage to locate defects; (2) a color-preserving repair stage pairing ToneCurveNet (a 0.6-million-parameter brightness-curve network that removes fading) with LaMa (a Fourier-convolution inpainting model that fills damaged holes); (3) DDColor Artistic colorization scaled to half chroma strength (0.5) for natural hues; and (4) 4$\times$ super-resolution with Real-ESRGAN (detail weight 0.5) plus GFPGAN v1.4 face restoration (face weight 0.7) while keeping input colors unchanged in CIE Lab space. Across 497 held-out OpenPhoto test images, default repair increases luminance PSNR from 21.65 to 25.62 dB (+3.96 dB gain) and lowers LPIPS from 0.172 to 0.145. End-to-end evaluation reduces LPIPS from 0.280 to 0.239 in 1.55 s per 512-pixel image on an L4 GPU.
+}
+
+\keywords{photo restoration, damage segmentation, image inpainting, image colorization, super-resolution, computer vision, Gradio}
+
+\begin{document}
+\maketitle
+
+Old photographs preserve personal and historical memories, yet prints degrade from scratches, dust, tears, fading, and sepia yellowing. Restoring them digitally requires four sequential computer vision tasks: locating physical damage, fixing fading and holes without altering clean pixels, colorizing monochrome prints, and sharpening blurred details and faces while preserving identity.
+
+\subsection{Alternative Models Tested and Key Challenges Solved}
+
+During development, we tested several candidate architectures before finalizing our pipeline. Early prototypes highlighted three practical challenges:
+\begin{itemize}
+  \item \textbf{Damage detection models (ResNet-34 U-Net vs.\ 4-level U-Net):} We compared classical OpenCV thresholding, a pretrained ResNet-34 encoder U-Net, and a compact 4-level U-Net. OpenCV flagged too much clean texture as damage (precision 0.09, IoU 0.08). While ResNet-34 suppressed false alarms on natural edges such as snow ridges, our 4-level U-Net was faster for tiled inference and adapted smoothly to real damage. Because synthetic-only training missed 96\% of OpenPhoto defects, two-stage fine-tuning on OpenPhoto and real ARTeFACT scans was essential.
+  \item \textbf{Repair models (OpenCV and Dual-VAE vs.\ ToneCurveNet + LaMa):} We evaluated classical OpenCV filtering \parencite[fast-marching inpainting;][]{telea2004image} with Non-Local Means denoising and CLAHE, and fine-tuned Microsoft's dual variational autoencoder (VAE) translator \parencite{wan2020bringing}. OpenCV degraded clean background pixels globally, and the fine-tuned dual-VAE plateaued at 23.85 dB PSNR with mask blotches. Decoupling brightness curve repair (ToneCurveNet) from hole filling (LaMa) resolved both issues.
+  \item \textbf{Colorization models (DeOldify vs.\ DDColor):} We experimented with DeOldify alongside DDColor variants during colorizer selection. Full-strength DDColor predictions (1.0) oversaturated hues and worsened perceptual similarity on monochrome and sepia prints (LPIPS 0.352 for DDColor ModelScope and 0.328 for DDColor Artistic vs.\ 0.331 without colorization), whereas selecting DDColor Artistic at half chroma strength (0.5) prevented oversaturation and achieved the lowest mean LPIPS (0.306 overall; 0.294 on colorized prints).
+\end{itemize}
+
+\subsection{Purpose and End-to-End System Overview}
+
+To integrate these lessons into one reliable tool, we built Old Photo Restoration Studio (\url{https://github.com/diaeshantony-usd/old-photo-restoration-studio}), a unified four-stage pipeline executed identically across our combined evaluation workflow, automated CPU tests, and an interactive Gradio web studio. Breaking restoration into four focused stages lets us measure each step independently, guarantee bit-for-bit preservation of undamaged color pixels, and allow users to paint over large tears in the web app when automatic detection misses them.
+
+\section{Method}
+
+\subsection{Datasets and Image Preprocessing}
+
+We trained and tested the pipeline across four datasets:
+\begin{itemize}
+  \item \textbf{OpenPhoto Restore:} 5,000 clean and synthetically damaged photo pairs across grayscale, sepia, and color classes, split by source photo into 4,050 training, 450 validation, and 497 test images (removing three undamaged pairs). Reference masks were computed from per-pixel differences between damaged and clean pairs.
+  \item \textbf{ARTeFACT \parencite{ivanova2025artefact}:} 418 real damaged media items (photographs, prints, paintings, textiles) with hand-drawn defect masks across nine defect types, split into 334 training, 42 validation, and 42 test items (8 photographs).
+  \item \textbf{Real 4K Film Scans \parencite{ivanova2023simulating}:} 44 authentically damaged high-resolution scans paired with expert manual restorations for real-world testing.
+  \item \textbf{humanface8000:} 8,000 paired portrait images used to verify facial enhancement.
+\end{itemize}
+
+Before entering Stage 1, images are normalized to 8-bit sRGB with EXIF rotation correction and white-background alpha flattening. To process arbitrary resolutions without shrinking fine scratches or hitting GPU memory limits, images are reflection-padded and processed in overlapping $512 \times 512$ tiles (64-pixel overlap) blended with a smooth 2D Hann window.
+
+\subsection{End-to-End Four-Stage Pipeline and Gradio Studio}
+
+All four stages run sequentially through a shared Python function (see Appendix~A, Table~A1 for model settings and Appendix~C for code):
+\begin{itemize}
+  \item \textbf{Stage 1: Damage Detection (4-Level U-Net, Re-Trained in Repair Stage).} A compact 1.95M-parameter U-Net \parencite{ronneberger2015unet} outputs a pixel-level probability mask locating scratches, dust, cracks, and tears using a 1:1 Binary Cross-Entropy plus Soft Dice loss. Because the initial Stage 1 U-Net (trained on 3,000 ARTeFACT and synthetic tiles) recovered only 3.9\% of OpenPhoto defects (IoU 0.034), it was re-trained twice during repair development: (a) first fine-tuned on OpenPhoto Restore using derived reference masks (8,000 random $256 \times 256$ crops per epoch for 12 epochs, $\tau = 0.7$), raising OpenPhoto recall to 78.0\% (IoU 0.474) while recovering only 6.5\% of real ARTeFACT tears; and (b) then fine-tuned again on a 50/50 mix of 2,000 OpenPhoto images and 334 real ARTeFACT items (hand-drawn masks across material loss, peel, dust, scratch, hair, dirt, fold, cracks, and puncture) with random 0.5$\times$ to 1.0$\times$ crops and positive BCE weight capped at 3.0 ($\tau = 0.6$), serving as the final default detector.
+  \item \textbf{Stage 2: Color-Preserving Repair (ToneCurveNet + LaMa).} Stage 2 uses two separate models rather than a single network. First, \emph{ToneCurveNet} (a 0.6M-parameter CNN) reads $128 \times 128$ luminance and saturation thumbnails to predict a smooth 16-knot brightness curve that fixes global fading without distorting image details. Second, pretrained \emph{LaMa} \parencite{suvorov2022lama} uses Fast Fourier Convolutions to seamlessly fill physical holes inside the defect mask. To protect colors, \emph{ColorPreservingRepair} classifies inputs in CIE Lab space as \emph{gray} (mean chroma $< 6.0$), \emph{sepia} (chroma $< 30.0$ and circular hue standard deviation $< 0.18$ rad, tightened from 0.35 rad after an orange color photo with 0.21 rad spread was misclassified), or \emph{color}. Gray and sepia photos with narrow brightness spread ($p_{99} - p_1 < 240$) get ToneCurveNet lightness repair while preserving their original tonal tint. Color photos skip tone correction by default (available via an optional fading toggle), filter out detected blobs above 0.05\% image area to avoid painting over text or edges, run LaMa only on small defects, and return all undamaged pixels bit-for-bit untouched. Any tear painted by the user in the app always bypasses this area filter.
+  \item \textbf{Stage 3: Calibrated Colorization (DDColor Artistic).} Stage 3 uses DDColor Artistic \parencite{kang2023ddcolor} at half chroma strength (0.5) to predict natural colors from lightness without oversaturation (at full strength 1.0, LPIPS degraded to 0.352 on ModelScope and 0.328 on Artistic on monochrome and sepia inputs). Per project specification, the default pipeline colorizes every photo, including already-color inputs, while retaining a programmatic skip rule.
+  \item \textbf{Stage 4: Super-Resolution and Face Enhancement (Real-ESRGAN + GFPGAN).} Stage 4 upscales images 4$\times$ (up to 4,096 pixels) using Real-ESRGAN x4plus \parencite{wang2021realesrgan} blended 50/50 with bicubic interpolation (detail weight 0.5) and restores faces at least 32 pixels wide using GFPGAN v1.4 \parencite{wang2021gfpgan} at blend weight 0.7 to protect identity. A CIE Lab color filter copies chrominance ($a, b$) and coarse brightness from the Stage 3 output so only sharp fine detail is added, with automatic GPU out-of-memory tile-halving and 2$\times$ fallback.
+  \item \textbf{Gradio Web Studio:} The web app provides light/dark themes, individual stage checkboxes, an interactive brush to paint over missed tears, fading and large-damage toggles, a face-strength slider, a live progress bar, a before/after drag slider, and a loaded-model provenance table.
+\end{itemize}
+
+\subsection{How to Read and Interpret Evaluation Metrics}
+
+To interpret Tables~\ref{tab:repair_results} and~\ref{tab:ablation} (and Appendix~B Tables~B1--B4) easily, every column uses an arrow indicating whether bigger or smaller numbers are better:
+\begin{itemize}
+  \item \textbf{Higher number is better ($\uparrow$):} \emph{PSNR} (in dB) measures pixel closeness to the clean original; larger values (such as 25 to 38 dB) mean lower pixel error. \emph{SSIM} (0 to 1) measures structural preservation of edges and textures; numbers closer to 1.0 are better. \emph{IoU}, \emph{Recall}, and \emph{Precision} (0 to 1) score defect-mask overlap, where higher numbers mean more damage was found accurately.
+  \item \textbf{Lower number is better ($\downarrow$):} \emph{LPIPS} \parencite{zhang2018lpips} measures human-like visual similarity; \emph{a smaller number closer to 0.0 means the restored photo looks closer to the clean original} (for example, LPIPS dropping from 0.280 to 0.239 is an improvement). \emph{$\Delta E$ (CIEDE2000)} measures color shift; \emph{smaller numbers near 0.0 mean truer colors}, whereas values above 10 mean noticeable color changes. \emph{Runtime} (ms or s) is processing speed, where smaller numbers mean faster execution. \emph{Colorfulness} is compared against clean OpenPhoto originals (mean 37.9 across all 150 test images; 37.8 on monochrome and sepia inputs) rather than maximized, since higher values mean artificial oversaturation.
+\end{itemize}
+
+\section{Results}
+
+\subsection{Repair and Damage Detection Benchmarks}
+
+Table~\ref{tab:repair_results} compares seven repair methods on the 497 held-out OpenPhoto test photos. Classical OpenCV filtering performed worse than doing nothing (PSNR fell from 21.65 to 20.12 dB; LPIPS worsened from 0.172 to 0.225). Fine-tuning the dual-VAE translator of \textcite{wan2020bringing} improved over its pretrained weights (21.77 to 23.85 dB) but remained behind our decoupled pipeline in perceptual quality (0.195 vs.\ 0.145 LPIPS) and speed (778.9 vs.\ 449.0 ms). Our default ColorPreservingRepair raised luminance PSNR to 25.62 dB (+3.96 dB gain, 95\% CI [+3.33, +4.57]), raised SSIM to 0.885, and lowered LPIPS to 0.145; enabling fading correction reached 28.48 dB while preserving color (21.73 dB RGB PSNR).
+
+\begin{table}[htbp]
+\centering
+\caption{Repair Performance Across Seven Methods on the OpenPhoto Test Set ($N = 497$)}
+\label{tab:repair_results}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Method & PSNR$_Y$ $\uparrow$ & SSIM$_Y$ $\uparrow$ & LPIPS$_Y$ $\downarrow$ & Mask PSNR $\uparrow$ & RGB PSNR $\uparrow$ & $\Delta E$ $\downarrow$ & Time (ms) $\downarrow$ \\
+\midrule
+Unrepaired input & 21.65 & 0.855 & 0.172 & 16.73 & 18.58 & 14.17 & 228.5 \\
+Classical (OpenCV) & 20.12 & 0.825 & 0.225 & 16.00 & 17.83 & 14.21 & 998.7 \\
+Wan et al. (published) & 21.77 & 0.806 & 0.209 & 17.06 & 18.68 & 14.02 & 757.7 \\
+Wan et al. (fine-tuned) & 23.85 & 0.832 & 0.195 & 20.56 & 19.83 & 12.59 & 778.9 \\
+Earlier repair (gray) & \textbf{28.73} & 0.886 & \textbf{0.133} & \textbf{21.56} & \textbf{21.96} & \textbf{10.47} & 424.8 \\
+Our repair (default) & 25.62 & 0.885 & 0.145 & 19.79 & 20.43 & 12.75 & 449.0 \\
+Our repair (fix fading) & 28.48 & \textbf{0.890} & 0.139 & 20.83 & 21.73 & 11.67 & 456.8 \\
+\bottomrule
+\end{tabular}
+\tablenote{Higher ($\uparrow$) values indicate better pixel and structural accuracy; lower ($\downarrow$) values indicate better perceptual similarity (LPIPS), lower color drift ($\Delta E$), and faster speed. Boldface marks the best score per column.}
+\end{table}
+
+Additional Stage 1 and Stage 2 analyses (Appendix~B, Tables~B1--B3 and Figures~B1--B3) confirm three findings:
+\begin{itemize}
+  \item \textbf{Color classes (Table~B1):} Gray ($n = 156$) and sepia ($n = 136$) photos gain roughly 3 dB RGB PSNR while keeping their input class (98.7\% and 89.7\%), whereas color inputs ($n = 205$) have 0.00\% unmasked pixel changes.
+  \item \textbf{Real damage generalization (Table~B2):} Mixed OpenPhoto + ARTeFACT training more than doubled large-defect recall on ARTeFACT (6.5\% to 15.3\% across 42 items; 6.4\% to 21.5\% on photographs) and boosted precision from 0.172 to 0.298 while keeping 0.433 IoU on OpenPhoto.
+  \item \textbf{Component contributions (Table~B3):} ToneCurveNet alone supplies +6.26 dB PSNR gain, while LaMa adds +1.17 dB inside defect masks compared with classical Telea inpainting.
+\end{itemize}
+
+\subsection{Colorization and Enhancement Findings}
+
+Across 150 repaired OpenPhoto test images (Appendix~B, Table~B4 and Figure~B4), DDColor Artistic at 0.5 chroma strength achieved the lowest (best) mean LPIPS of 0.306 vs.\ 0.329 uncolorized, beating DDColor ModelScope (0.314; 95\% CI of difference [0.003, 0.014]) with 67 per-image wins, while SIGGRAPH17 \parencite{zhang2017realtime} had the highest colorfulness among the three models (30.8 vs.\ 19.9 for DDColor Artistic) yet delivered negligible perceptual improvement (0.327 LPIPS). Sepia prints benefited most (LPIPS 0.312 to 0.262).
+
+In Stage 4, Real-ESRGAN at detail weight 0.5 cut LPIPS on 2$\times$-degraded scenes from 0.292 (bicubic) to 0.203 while adding +0.44 dB PSNR, and GFPGAN v1.4 improved LPIPS on all 7 face photos (0.204 to 0.196). Across 30 full-chain images upscaled 4$\times$ (Appendix~B, Figure~B5), enhancement lowered LPIPS from 0.323 to 0.299 and raised SSIM from 0.805 to 0.819 without moving colors ($\Delta E$ 12.16 to 12.13); Lab color preservation halved color drift ($\Delta E$ 1.62 to 0.86) and raised PSNR from 29.01 to 29.42 dB.
+
+\subsection{End-to-End Pipeline Ablation and Real Film Scans}
+
+Table~\ref{tab:ablation} (see also Appendix~A, Figure~A1) presents end-to-end ablation on 40 OpenPhoto images and 44 real 4K film scans. On OpenPhoto, the complete pipeline lowered LPIPS from 0.280 to 0.239 (+0.041 gain, 95\% CI [+0.007, +0.077], 73\% of photos improved) and raised SSIM from 0.819 to 0.845. Repair alone gave the strongest pixel-accuracy jump (+1.33 dB PSNR), while adding colorization traded 0.30 dB PSNR for perceptual realism. On an L4 GPU, median runtime for a 512-pixel image was 1.55 s: 0.08 s (4.9\%) for detection and repair, 0.44 s (28.5\%) for colorization, and 1.03 s (66.7\%) for 4$\times$ enhancement.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-End Pipeline Ablation on 40 OpenPhoto Test Images and 44 Real 4K Film Scans}
+\label{tab:ablation}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccccc}
+\toprule
+Benchmark & Configuration & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & $\Delta E$ $\downarrow$ & Time (s) $\downarrow$ \\
+\midrule
+OpenPhoto ($n = 40$) & Unrepaired input & 20.22 & 0.819 & 0.280 & 12.14 & 0.00 \\
+& OpenCV baseline & 17.93 & 0.667 & 0.478 & 12.88 & 0.55 \\
+& Repair only & \textbf{21.55} & 0.840 & 0.256 & 11.15 & 0.26 \\
+& Repair + colorize & 21.25 & 0.837 & 0.251 & 11.20 & 0.72 \\
+& All stages (default) & 21.26 & 0.845 & \textbf{0.239} & 11.19 & 1.79 \\
+& All minus repair & 19.87 & 0.825 & 0.271 & 12.37 & 1.54 \\
+& All minus colorize & 21.52 & \textbf{0.846} & 0.249 & \textbf{11.10} & 1.34 \\
+\midrule
+Real Scans ($n = 44$) & Damaged input (baseline) & 41.62 & 0.981 & 0.055 & 0.39 & -- \\
+& OpenCV baseline (repair) & 20.78 & 0.738 & 0.399 & 5.97 & -- \\
+& ChromaKeepingRepair (repair) & 33.09 & 0.966 & 0.074 & 1.21 & -- \\
+& ColorPreservingRepair (default) & \textbf{38.14} & \textbf{0.978} & \textbf{0.051} & \textbf{0.44} & 0.30 \\
+& Default full pipeline & 22.22 & 0.859 & 0.267 & 12.40 & 4.70 \\
+\bottomrule
+\end{tabular}
+\tablenote{Higher PSNR/SSIM ($\uparrow$) and lower LPIPS/$\Delta E$/Time ($\downarrow$) indicate better quality and speed. OpenPhoto images ($512 \times 512$ px) were scored against clean originals with every image colorized; real 4K film scans were resized to 1,024 px and scored against expert restorations. Dashes indicate runtimes not logged separately on those real-scan baseline passes. Boldface marks the best restored run per benchmark.}
+\end{table}
+
+On the 44 real 4K film scans (Table~\ref{tab:ablation}), ColorPreservingRepair alone reached 38.14 dB PSNR, 0.978 SSIM, 0.051 LPIPS, and 0.44 $\Delta E$, outperforming OpenCV (20.78 dB) and ChromaKeepingRepair (33.09 dB) while keeping 100\% of unmasked pixels intact across all 43 color scans. However, running the full pipeline with unconditional colorization dropped PSNR to 22.22 dB ($\Delta E = 12.40$) because DDColor replaced true scan colors with guessed hues, whereas an earlier skip-rule configuration scored 35.9 dB (see Appendix~A, Figures~A2 and~A3).
+
+\clearpage
+\section{Discussion}
+
+\subsection{Key Engineering Takeaways}
+
+Our experimental trajectory highlights three practical lessons for archival computer vision pipelines:
+\begin{itemize}
+  \item \textbf{Modular decoupling beats monolithic VAEs:} Pairing a lightweight 16-knot ToneCurveNet with pretrained LaMa Fourier inpainting beat fine-tuned dual-VAE translation by +1.77 to +4.63 dB PSNR and eliminated mask blotches.
+  \item \textbf{CIE Lab protection prevents hue drift:} Enforcing CIE Lab classification (gray, sepia, color), bit-for-bit unmasked preservation on color inputs, and Lab detail-only transfer in 4$\times$ upscaling eliminated unintended tint shifts.
+  \item \textbf{Calibrated blending improves realism:} Scaling DDColor chroma to 0.5 and blending Real-ESRGAN with bicubic interpolation at 0.5 prevented artificial oversaturation and hallucinated textures.
+\end{itemize}
+
+\subsection{Limitations and Future Work}
+
+Two limitations remain. First, although mixed ARTeFACT training doubled real-photograph tear recall (21.5\%), automatic detection can still miss large physical tears, making the Gradio brush important for heavy damage. Second, unconditional colorization improves sepia prints (LPIPS 0.312 to 0.262) but degrades real color film scans ($\Delta E$ 0.44 to 12.40) by replacing authentic hues, and no human user study was run. Future work should re-enable the Lab color skip rule on verified color photos, expand real-tear data, and check face identity with recognition embeddings.
+
+\newpage
+\begingroup
+\linespread{1.02}\selectfont
+\printbibliography[title={References}]
+\endgroup
+
+\newpage
+\appendix
+
+\section{Production Model Specifications and End-to-End Outputs}
+
+Table~\ref{tab:model_inventory} summarizes the final production models, checkpoint files, parameter scales, and calibrated hyperparameters loaded identically by the shared pipeline and Gradio studio. Figures~\ref{fig:ablation}--\ref{fig:s6_best} display the end-to-end ablation metrics and representative restorations selected deterministically using clean reference targets (average metrics across all test photographs appear in Tables~\ref{tab:repair_results} and~\ref{tab:ablation}).
+
+\begin{table}[H]
+\centering
+\caption{Production Model Inventory and Calibrated Hyperparameters}
+\label{tab:model_inventory}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.7cm}>{\raggedright\arraybackslash}p{3.8cm}}
+\toprule
+Stage & Model Architecture & Checkpoint / Source & Key Settings \\
+\midrule
+1. Detect & 4-level U-Net (1.95M) & \texttt{damage\_detection\_unet\_real.pt} & $\tau = 0.6$, 512-px Hann tiles \\
+2. Repair & ToneCurveNet (0.6M) + LaMa & \texttt{repair\_tone\_curve.pt}, \texttt{big-lama.pt} & 16 knots, Lab guard ($A \le 0.05\%$) \\
+3. Colorize & DDColor Artistic & \texttt{piddnad/ddcolor\_artistic} & \texttt{chroma\_scale} = 0.5, 512 px \\
+4. Enhance & Real-ESRGAN x4 + GFPGAN v1.4 & \texttt{RealESRGAN\_x4plus.pth}, \texttt{GFPGANv1.4.pth} & \texttt{detail} = 0.5, \texttt{face\_weight} = 0.7 \\
+\bottomrule
+\end{tabular}
+\tablenote{All stages share one implementation in \texttt{app/pipeline.py} and \texttt{src/}. Output resolution in Stage 4 is capped at 4,096 pixels on the longest edge, and faces under 32 pixels are skipped.}
+\end{table}
+
+\begin{figure}[H]
+\caption{End-to-End Pipeline Ablation Metrics Across 40 OpenPhoto Test Images}
+\label{fig:ablation}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth]{s6_pipeline_ablation.png}\par\vspace{4pt}}
+\figurenote{Bars compare PSNR (dB, $\uparrow$), LPIPS ($\downarrow$), CIEDE2000 ($\Delta E$, $\downarrow$), and per-image runtime ($\downarrow$) across seven ablation configurations relative to the unrepaired input and classical OpenCV baseline.}
+\end{figure}
+
+\begin{figure}[H]
+\caption{End-to-End Four-Stage Restorations on Selected OpenPhoto Test Photographs}
+\label{fig:pipeline_examples}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.40\textheight,keepaspectratio]{pipeline_examples.png}\par\vspace{4pt}}
+\figurenote{Test photographs \#26, \#33, and \#191 (sepia) and \#184 (grayscale) are shown before (top row) and after detection, repair, DDColor artistic colorization (0.5$\times$), and 4$\times$ Real-ESRGAN + GFPGAN enhancement (bottom row).}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Top Four LPIPS-Improved Photographs From the 40-Image Ablation Set}
+\label{fig:s6_best}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.40\textheight,keepaspectratio]{s6_best_of_test_photos.png}\par\vspace{4pt}}
+\figurenote{Intermediate outputs across damaged input, repair, colorization, 4$\times$ enhancement, and clean reference illustrate both successful scratch removal (\texttt{test\_0499}) and residual thin scratches on challenging inputs.}
+\end{figure}
+
+\section{Supplemental Quantitative Tables and Stage Diagnostics}
+
+Tables~\ref{tab:color_class}--\ref{tab:colorization} present the supporting color-class breakdown, real-damage detector generalization benchmark, Stage 2 component ablation, and Stage 3 colorization comparison referenced in the main report. Figures~\ref{fig:det_verif}--\ref{fig:chain_ex} provide stage-by-stage visual verification across defect segmentation, color-preserving repair, interactive user-marked tear repair, colorization, and 4$\times$ enhancement.
+
+\begin{table}[H]
+\centering
+\caption{Default Repair Performance by Input Color Class on OpenPhoto ($N = 497$)}
+\label{tab:color_class}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+Class & $n$ & Input PSNR $\uparrow$ & Repair PSNR $\uparrow$ & $\Delta E$ In $\to$ Out $\downarrow$ & Repaired (\%) & Tone (\%) & Unmasked (\%) \\
+\midrule
+Gray & 156 & 18.52 & 21.59 & 13.70 $\to$ 10.93 & 3.92 & 95.51 & 87.97 \\
+Sepia & 136 & 17.66 & 20.93 & 16.24 $\to$ 14.22 & 3.83 & 94.12 & 93.70 \\
+Color & 205 & 19.25 & 19.21 & 13.16 $\to$ 13.16 & 1.09 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\tablenote{PSNR values are full-RGB dB ($\uparrow$); $\Delta E$ measures color error ($\downarrow$). Unmasked (\%) reports the percentage of pixels outside the repaired mask modified by Stage 2; color inputs maintain exactly 0.00\% unmasked modification.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Damage Detector Generalization Across Real (ARTeFACT) and Synthetic (OpenPhoto) Sets}
+\label{tab:detector_real}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc}
+\toprule
+& \multicolumn{2}{c}{ARTeFACT (42 items)} & \multicolumn{2}{c}{ARTeFACT Photos (8)} & \multicolumn{2}{c}{OpenPhoto (497)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Detector Checkpoint & Rec.\ (Lg) $\uparrow$ & Prec.\ $\uparrow$ & Rec.\ (Lg) $\uparrow$ & Prec.\ $\uparrow$ & Recall $\uparrow$ & IoU $\uparrow$ \\
+\midrule
+Initial baseline U-Net ($\tau = 0.5$) & 0.020 & \textbf{0.498} & 0.062 & \textbf{0.448} & 0.039 & 0.034 \\
+OpenPhoto-adapted ($\tau = 0.7$) & 0.065 & 0.172 & 0.064 & 0.308 & \textbf{0.780} & \textbf{0.474} \\
+Real-damage default ($\tau = 0.6$) & \textbf{0.153} & 0.298 & \textbf{0.215} & 0.224 & 0.640 & 0.433 \\
+\bottomrule
+\end{tabular*}
+\tablenote{Higher Recall, Precision, and IoU ($\uparrow$) indicate superior defect detection. Mixed-domain training on ARTeFACT and OpenPhoto doubles large-defect recall on held-out real damage while preserving OpenPhoto IoU.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Stage 2 Component Ablation and Upper-Bound Analysis on OpenPhoto ($N = 497$)}
+\label{tab:components}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc}
+\toprule
+Component Configuration & PSNR$_Y$ $\uparrow$ & SSIM$_Y$ $\uparrow$ & LPIPS$_Y$ $\downarrow$ & Masked PSNR$_Y$ $\uparrow$ \\
+\midrule
+Unrepaired input & 21.65 & 0.8551 & 0.1719 & 16.73 \\
+Tone correction only & 27.91 & 0.8885 & 0.1556 & 18.66 \\
+Tone + classical Telea (adapted masks) & 28.19 & 0.8845 & 0.1454 & 20.39 \\
+Tone + LaMa (adapted masks) & 28.73 & 0.8862 & 0.1325 & 21.56 \\
+Tone + LaMa (reference masks) & 29.44 & 0.8919 & 0.1284 & 21.43 \\
+Upper bound: perfect hole filling & 23.26 & 0.8641 & 0.1571 & 100.00 \\
+Upper bound: perfect tone curve & 31.85 & 0.9115 & 0.1438 & 19.31 \\
+\bottomrule
+\end{tabular*}
+\tablenote{Evaluated on luminance using the earlier gray-output repair to isolate individual component contributions; reference masks and upper bounds use clean targets for diagnostic analysis only.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Colorization Comparison Across 150 Repaired OpenPhoto Test Photographs}
+\label{tab:colorization}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc}
+\toprule
+Colorizer & Mean LPIPS $\downarrow$ & Mean $\Delta E$ $\downarrow$ & Colorfulness \\
+\midrule
+Repaired photo (no color) & 0.329 & 13.36 & -- \\
+DDColor ModelScope & 0.314 & 13.24 & 23.3 \\
+DDColor Artistic (selected, 0.5$\times$) & \textbf{0.306} & 12.76 & 19.9 \\
+SIGGRAPH17 & 0.327 & \textbf{11.94} & 30.8 \\
+\bottomrule
+\end{tabular*}
+\tablenote{Lower LPIPS and $\Delta E$ ($\downarrow$) indicate closer perceptual and chromatic accuracy; dashes indicate uncolorized baseline. DDColor Artistic was selected by lowest mean LPIPS (67 of 150 per-image wins).}
+\end{table}
+
+\begin{figure}[H]
+\caption{Stage 1 U-Net Damage Detection Verification on Real and Synthetic Defects}
+\label{fig:det_verif}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{damage_detection_verification.png}\par\vspace{4pt}}
+\figurenote{Top: real archival tear (IoU 45.1\%). Bottom: synthetic hairline scratches and dust (IoU 62.1\%). Error overlay denotes true positives (green), false positives (red), and false negatives (blue). Subplot header reflects initial U-Net module numbering prior to Stage 1–4 pipeline ordering.}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Stage 2 Color-Preserving Repair Examples Across Gray and Sepia Classes}
+\label{fig:repair_ex}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{repair_pipeline_examples.png}\par\vspace{4pt}}
+\figurenote{Selected gray (\#251, \#286) and sepia (\#311, \#33) OpenPhoto test photographs showing defect removal while retaining each photograph's original tonal tint prior to colorization (color test repairs appear in Figures~B3 and~B4).}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Interactive User-Marked Defect Repair on Color Test Photographs}
+\label{fig:marked_ex}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.45\textheight,keepaspectratio]{marked_damage_examples.png}\par\vspace{4pt}}
+\figurenote{Three color photographs where large defects were marked (simulated with reference masks), demonstrating full LaMa inpainting when the color-photo area guard is bypassed.}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Stage 3 Colorization Qualitative Comparison Across Color Classes}
+\label{fig:color_ex}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.52\textheight,keepaspectratio]{best_colorizations.png}\par\vspace{4pt}}
+\figurenote{Two examples each from gray, sepia, and color classes comparing damaged input, Stage 2 repair, best colorizer output, and clean reference.}
+\end{figure}
+
+\begin{figure}[H]
+\caption{Stage 4 Full-Chain 4$\times$ Enhancement Example (OpenPhoto Test \#132)}
+\label{fig:chain_ex}
+{\centering\vspace{4pt}\includegraphics[width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{chain_examples.png}\par\vspace{4pt}}
+\figurenote{Full pipeline progression ending with 4$\times$ upscaling to 2,048 pixels using Real-ESRGAN (detail 0.5) and Lab color preservation.}
+\end{figure}
+
+\section{Repository Architecture, Combined Pipeline Code, and Verification}
+
+Table~\ref{tab:notebooks} maps the unified codebase, combined evaluation workflow, interactive Gradio application, and CPU-runnable verification tests maintained at \url{https://github.com/diaeshantony-usd/old-photo-restoration-studio}. Listings~1 and~2 provide commented source excerpts from the final shared pipeline orchestrator, CIE Lab color classifier, and enhancement chrominance filter.
+
+\begin{table}[H]
+\centering
+\caption{Unified Pipeline Architecture, Shared Source Modules, and Verification Suite}
+\label{tab:notebooks}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{7.7cm}}
+\toprule
+Component & Primary Responsibility & Key Implementation / Output \\
+\midrule
+Data \& Tiling & Ingestion, padding, Hann tiling & \texttt{src/data/datasets.py}, \texttt{openphoto.py}, \texttt{artefact.py} \\
+Stage 1 Detect & 4-level U-Net defect segmentation & \texttt{src/damage\_detection.py}, \texttt{detector\_finetune.py} \\
+Stage 2 Repair & ToneCurveNet, LaMa, Wan et al.\ baseline & \texttt{src/tone.py}, \texttt{inpaint.py}, \texttt{stage3.py}, \texttt{repair.py} \\
+Stage 3 Colorize & DDColor Artistic calibration & \texttt{src/colorization.py}, \texttt{selected\_colorizer.json} \\
+Stage 4 Enhance & Real-ESRGAN + GFPGAN + Lab filter & \texttt{src/enhancement.py}, \texttt{selected\_enhancer.json} \\
+Unified Pipeline & Combined end-to-end execution & \texttt{app/pipeline.py}, combined evaluation notebook \\
+Gradio App & Interactive studio UI and brush & \texttt{app/app.py} (before/after slider, gallery, model log) \\
+Test Suite & CPU-only invariant verification & \texttt{tests/test\_*.py} (6 test modules via \texttt{pytest}) \\
+\bottomrule
+\end{tabular}
+\tablenote{Running \texttt{python -m pytest tests -q} verifies color classification, bit-for-bit unmasked pixel invariance on color photos, enhancement helpers, and pipeline execution without GPU weights.}
+\end{table}
+
+\newpage
+\begin{lstlisting}[caption={Shared Pipeline Orchestration (\texttt{app/pipeline.py}, excerpt)}]
+def run(self, image: np.ndarray, stages: Sequence[str] = ALL_STAGES,
+        face_weight: Optional[float] = None, fix_fading: bool = False,
+        repair_large_damage: bool = False, marked: Optional[np.ndarray] = None) -> Dict:
+    out: Dict = {"input": image, "mask": None, "log": list(self.load_errors)}
+    mask = self.detector.predict(image) if ("detect" in stages and self.detector) else None
+    out["mask"] = mask
+    if "repair" in stages and self.restorer is not None:
+        image = self.restorer.restore(
+            image, mask, fix_fading=fix_fading,
+            repair_large_damage=repair_large_damage, marked=marked)
+    out["repaired"] = image
+    if "colorize" in stages and self.colorizer is not None:
+        kind = (getattr(self.restorer, "last_info", {}) or {}).get("kind")
+        image = self.colorizer.colorize(image, kind=kind)   # DDColor @ 0.5x chroma
+    out["colorized"] = image
+    if "enhance" in stages and self.enhancer is not None:
+        if face_weight is not None:
+            self.enhancer.face_weight = face_weight
+        image = self.enhancer.enhance(image)         # Real-ESRGAN + GFPGAN + keep_colors
+    out["output"] = image
+    return out
+\end{lstlisting}
+
+\begin{lstlisting}[caption={CIE Lab Color Classifier and Enhancer Filter (\texttt{colorization.py}, \texttt{enhancement.py})}]
+def classify_color(rgb: np.ndarray) -> str:
+    """Return 'gray', 'sepia' or 'color' (thresholds: 6.0, 30.0, 0.18 rad)."""
+    chroma, hue_std = chroma_stats(rgb)
+    if chroma < GRAY_CHROMA:
+        return "gray"
+    if chroma < SEPIA_CHROMA and hue_std < SEPIA_HUE_STD:
+        return "sepia"
+    return "color"
+
+def keep_colors(enhanced: np.ndarray, source: np.ndarray,
+                keep_tone: bool = True) -> np.ndarray:
+    """Keep source Lab chroma (a, b) and coarse lightness; add fine detail."""
+    h, w = enhanced.shape[:2]
+    ref = source if source.shape[:2] == (h, w) else cv2.resize(
+        source, (w, h), interpolation=cv2.INTER_CUBIC)
+    lab_e = cv2.cvtColor(enhanced.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    lab_r = cv2.cvtColor(ref.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+    out = lab_r.copy()
+    L = lab_e[..., 0]
+    if keep_tone:
+        sigma = max(1.0, h / source.shape[0])
+        L = (L - cv2.GaussianBlur(L, (0, 0), sigma)
+             + cv2.GaussianBlur(lab_r[..., 0], (0, 0), sigma))
+    out[..., 0] = np.clip(L, 0, 100)
+    rgb = cv2.cvtColor(out, cv2.COLOR_LAB2RGB)
+    return np.clip(rgb * 255.0 + 0.5, 0, 255).astype(np.uint8)
+\end{lstlisting}
+
+\end{document}
