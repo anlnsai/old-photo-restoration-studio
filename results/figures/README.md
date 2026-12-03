@@ -37,11 +37,6 @@ Figures saved by the notebooks. Every example figure shows **best cases chosen b
 * **Contents:** the full chain on test photo #132 (color): damaged, repaired, colorized, enhanced 4× (2048 px), clean original.
 * **Selection:** of the 30 chain photos, the only one where every stage clearly worked (at most 15% of the damage left; final LPIPS at least 0.05 below the damaged photo's and at most 0.30; colorization lowers LPIPS by at least 0.02).
 
-## `enhancement/face_examples.png`
-
-* **Stage:** enhancement (notebook `05_enhancement`, Figure 2)
-* **Contents:** the two face photos of the quality test where GFPGAN lowers LPIPS most compared with Real-ESRGAN alone, cropped to the face.
-
 ## `s6_film_scans.png`, `s6_pipeline_ablation.png`, `s6_pipeline_examples.png`
 
 * **Stage:** whole pipeline (notebook `06_pipeline_and_evaluation`)
