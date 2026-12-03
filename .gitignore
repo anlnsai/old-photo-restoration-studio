@@ -11,20 +11,16 @@ __pycache__/
 data/*
 !data/.gitkeep
 models/*
-!models/.gitkeep
-!models/damage_detection_unet.pt
-!models/repair_wan_mapping_finetuned.part*.pt
-!models/repair_tone_curve*.pt
-!models/damage_detection_unet_openphoto.pt
-!models/damage_detection_unet_real.pt
 *.pth
 *.pt
+*.ckpt
+# Trained checkpoints that are committed (listed after the rules above so they win)
+!models/.gitkeep
 !models/damage_detection_unet.pt
-!models/repair_wan_mapping_finetuned.part*.pt
-!models/repair_tone_curve*.pt
 !models/damage_detection_unet_openphoto.pt
 !models/damage_detection_unet_real.pt
-*.ckpt
+!models/repair_tone_curve*.pt
+!models/repair_wan_mapping_finetuned.part*.pt
 
 # Secrets
 .env
