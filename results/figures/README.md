@@ -37,7 +37,8 @@ Figures saved by the notebooks. Every example figure shows **best cases chosen b
 * **Contents:** the full chain on test photo #132 (color): damaged, repaired, colorized, enhanced 4× (2048 px), clean original.
 * **Selection:** of the 30 chain photos, the only one where every stage clearly worked (at most 15% of the damage left; final LPIPS at least 0.05 below the damaged photo's and at most 0.30; colorization lowers LPIPS by at least 0.02).
 
-## `s6_film_scans.png`, `s6_pipeline_ablation.png`, `s6_pipeline_examples.png`
+## `s6_pipeline_ablation.png`
 
-* **Stage:** whole pipeline (notebook `06_pipeline_and_evaluation`)
-* **Contents:** the pipeline ablation (which stages are on) and examples on OpenPhoto and on the held-out real film scans. They were made before the pipeline colorized every photo.
+* **Stage:** whole pipeline (notebook `06_pipeline_and_evaluation`, section 6)
+* **Contents:** PSNR, SSIM, LPIPS and Delta E for each ablation run (input, OpenCV baseline, repair only, repair + colorize, all stages, all minus one stage) on the 40 OpenPhoto test photos, with every photo colorized by `ddcolor_artistic`.
+* **Note:** notebook 06 draws no example figure: none of its 40 test photos met the fixed success rule. The best cases are in the figures above and in `pipeline_examples.png`.

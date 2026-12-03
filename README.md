@@ -68,7 +68,7 @@ The selection rule (lowest mean LPIPS among colorizers that help; a tie, where t
 
 **Enhancement** (notebook 05): on degraded 2× copies Real-ESRGAN lowers LPIPS from 0.292 (bicubic) to 0.203 on scenes and gains 0.44 dB PSNR; GFPGAN lowers LPIPS on all 7 face photos (0.204 → 0.196). In the full chain (30 photos, 4×) LPIPS falls from 0.323 to 0.299 and SSIM rises from 0.805 to 0.819 with the colors unchanged (Delta E 12.16 → 12.13). A 512 px photo takes 2 to 2.6 s on a T4.
 
-**Whole pipeline** (notebook 06, run with `ddcolor_artistic` before every photo was colorized, so color photos kept their colors there): on 38 OpenPhoto test photos (scored in color) all stages together raise PSNR from 19.92 to 21.55 dB (95% CI of the gain +0.4 to +3.1) and lower LPIPS from 0.284 to 0.241 (`results/tables/s6_pipeline_ablation.csv`). On all 44 real film scans the repair alone scores 38.1 dB against the expert restorations, below the damaged scan's 41.6 dB (better on 4 scans), and the full pipeline 35.9 dB (`results/tables/s6_film_scans_color_preserving_summary.csv`). On real scans the damage detector is the main limit.
+**Whole pipeline** (notebook 06, every photo colorized with `ddcolor_artistic`): on 40 OpenPhoto test photos (scored in color) all stages together lower LPIPS from 0.280 to 0.239 (95% CI of the gain +0.007 to +0.077) and raise PSNR from 20.22 to 21.26 dB (gain not significant); repair alone gives the clearest PSNR gain, +1.33 dB (CI +0.31 to +2.40) (`results/tables/s6_pipeline_ablation.csv`). On all 44 real film scans the repair alone scores 38.1 dB against the expert restorations, below the damaged scan's 41.6 dB (better on 4 scans). The full pipeline scores 22.2 dB there, because colorizing every photo replaces the true colors of scans that are already in color (Delta E 0.44 after repair, 12.4 after colorization); this is the main limitation on real color photos (`results/tables/s6_film_scans_color_preserving_summary.csv`). A median 512 px photo takes 1.55 s on a Colab L4 GPU, two thirds of it in enhancement.
 
 </details>
 
@@ -82,6 +82,8 @@ The selection rule (lowest mean LPIPS among colorizers that help; a tie, where t
 pip install -r app/requirements.txt
 python app/app.py
 ```
+
+The app has a light/dark switch, an optional brush for marking damage the detector misses, and 12 example photos from the OpenPhoto test set (`app/examples/`).
 
 The first run downloads about 1.7 GB of model weights (LaMa, DDColor, Real-ESRGAN, GFPGAN). On Python 3.13, `basicsr` needs a one-line patch to install; notebook 03, section 16.1 shows it.
 

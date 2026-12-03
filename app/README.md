@@ -4,7 +4,7 @@ Gradio app (Hugging Face Spaces or local): upload an old photo, restore it, comp
 
 | File | Contents |
 |---|---|
-| `app.py` | The interface: photo upload with a brush (painted tears and cracks are always repaired), a *Restore photo* button, a before/after slider, every step side by side, a details tab with what each step did and the models loaded, and a full-resolution download. Settings: which steps run, face restoration strength, *fix fading* and *repair large detected regions* on color photos. Four example photos are in `examples/` |
+| `app.py` | The interface: a photo box (upload, paste, clear and replace), an optional *Mark damage* panel with a brush (painted tears and cracks are always repaired), a *Restore photo* button that shows when it is working, a before/after slider, every step side by side, a details tab with what each step did and the models loaded, a full-resolution download, and a light/dark switch that is remembered. Settings: which steps run, face restoration strength, *fix fading* and *repair large detected regions* on color photos. Example photos are in `examples/` |
 | `pipeline.py` | `Pipeline.run()` / `run_pipeline()`: runs detect, repair, colorize, enhance in order and returns every intermediate image plus a log. `get_default_pipeline()` loads the same models and settings as the notebooks. Also `prepare_image()` (EXIF rotation, alpha flattened on white, RGB) |
 | `requirements.txt` | Packages shared by Spaces and the Colab notebooks |
 

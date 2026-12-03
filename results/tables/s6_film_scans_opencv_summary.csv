@@ -1,4 +1,4 @@
 run,psnr,ssim,lpips,delta_e,scans
 damaged input,41.6228,0.9805,0.0552,0.3897,44
 OpenCV baseline (repair only),20.7843,0.7382,0.399,5.9654,44
-keep-chroma repair (repair only),33.0911,0.9663,0.0739,1.2085,44
+keep-chroma repair (repair only),33.0901,0.9663,0.0739,1.2085,44
