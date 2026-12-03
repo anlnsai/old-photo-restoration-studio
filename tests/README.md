@@ -4,6 +4,8 @@ Run with `python -m pytest tests -q` from the repository root. These tests need 
 
 | File | Covers |
 |---|---|
+| `test_stage1_data.py` | Stage 1 dataset classes (`DamageDataset`, `SyntheticTripletDataset`, `FaceRestorationDataset`, `ColorizationDataset`), `collect_damage_pairs`, and `src.dataloader` re-exports |
+| `test_stage2_damage_detection.py` | Stage 2 `DamageDetectionUNet` shapes, `predict_damage_mask_tiled` Hann blending and blob filtering, `DamageDetector`, `OpenCVDamageDetector`, `reference_mask` / `mask_scores`, and `MaskCrops` |
 | `test_colorization.py` | Gray / sepia / color classification (including an orange-toned color photo that must not be called sepia); every photo is colorized by default, color photos included; the older skip rule (`colorize_all=False`) returns a color photo unchanged; colorization can be switched off |
 | `test_enhancement_helpers.py` | 4096 px output cap; minimum face size filter |
 | `test_metrics.py` | PSNR, IoU / F1, colorfulness; SSIM and Delta E when scikit-image is installed |
