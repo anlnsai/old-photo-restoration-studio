@@ -4,6 +4,10 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 
 **AAI-521 Applied Computer Vision for AI** · University of San Diego, MS Applied AI · final submission **Dec 7, 2026** · [Design document](https://docs.google.com/document/d/1BthOZSz6qmEfQ5B_y1QgVHVGNM1ZIqOb6d503z2xINA/edit?tab=t.0)
 
+## Video walkthrough
+
+https://github.com/user-attachments/assets/81f2904f-dc13-4621-9119-1d64d47a02de
+
 ![Damaged test photos (top) and the pipeline's output (bottom): scratches and cracks removed, colors added, 4x sharper](results/figures/pipeline_examples.png)
 <sub>OpenPhoto test photos before (top) and after all four stages (bottom). These are best cases chosen by a fixed rule (every stage clearly helped) and checked by eye, not typical results; the colors are a plausible guess. Averages over all test photos are below.</sub>
 
