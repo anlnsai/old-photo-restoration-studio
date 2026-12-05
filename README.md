@@ -4,6 +4,12 @@ Upload a scratched, dusty or faded photo. The pipeline finds the damage, repairs
 
 **AAI-521 Applied Computer Vision for AI** · University of San Diego, MS Applied AI · final submission **Dec 7, 2026** · [Design document](https://docs.google.com/document/d/1BthOZSz6qmEfQ5B_y1QgVHVGNM1ZIqOb6d503z2xINA/edit?tab=t.0)
 
+## Presentation video
+
+[![Watch the final presentation on YouTube](presentation/presentation_video_thumbnail.jpg)](https://youtu.be/06945X9WQnw)
+
+Final presentation (12 minutes) on YouTube: [youtu.be/06945X9WQnw](https://youtu.be/06945X9WQnw). Slides and video files are in [`presentation/`](presentation/).
+
 ## Video walkthrough
 
 https://github.com/user-attachments/assets/81f2904f-dc13-4621-9119-1d64d47a02de
