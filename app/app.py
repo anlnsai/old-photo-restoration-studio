@@ -5,6 +5,8 @@ Run locally:  python app/app.py        (Colab: add  --share  for a public link)
 
 from __future__ import annotations
 
+import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -14,6 +16,68 @@ from pathlib import Path
 import gradio as gr
 import numpy as np
 from PIL import Image
+
+
+def _unlink_quiet(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _patch_gradio_uploads() -> None:
+    """Work around Gradio cache-overwrite collisions on Windows and silence aborted-upload tracebacks."""
+    from gradio import route_utils as gr_route_utils
+    from gradio import routes as gr_routes
+    from starlette.formparsers import MultiPartException
+    from starlette.requests import ClientDisconnect
+
+    if getattr(gr_route_utils.move_uploaded_files_to_cache, "_win_safe", False):
+        return
+
+    orig_parse = gr_route_utils.GradioMultiPartParser.parse
+
+    async def _safe_parse(self):
+        try:
+            return await orig_parse(self)
+        except ClientDisconnect as exc:
+            for f in getattr(self, "_files_to_close_on_error", ()):
+                try:
+                    f.close()
+                except OSError:
+                    pass
+                _unlink_quiet(Path(f.name))
+            raise MultiPartException("Upload cancelled by client.") from exc
+
+    def _safe_move_uploaded_files_to_cache(files: list[str], destinations: list[str]) -> None:
+        for src, dst in zip(files, destinations, strict=False):
+            src_path, dst_path = Path(src), Path(dst)
+            if dst_path.exists() and src_path.exists():
+                try:
+                    if dst_path.stat().st_size == src_path.stat().st_size:
+                        # Content-addressed cache (<sha>/<name>) already has identical bytes; avoid overwriting an active Windows handle.
+                        _unlink_quiet(src_path)
+                        continue
+                except OSError:
+                    pass
+            try:
+                os.replace(src, dst)
+            except OSError:
+                try:
+                    shutil.move(src, dst)
+                except PermissionError:
+                    if dst_path.exists():
+                        _unlink_quiet(src_path)
+                    else:
+                        raise
+
+    _safe_move_uploaded_files_to_cache._win_safe = True  # type: ignore[attr-defined]
+    gr_route_utils.GradioMultiPartParser.parse = _safe_parse  # type: ignore[method-assign]
+    gr_route_utils.move_uploaded_files_to_cache = _safe_move_uploaded_files_to_cache
+    gr_routes.move_uploaded_files_to_cache = _safe_move_uploaded_files_to_cache
+
+
+_patch_gradio_uploads()
 
 APP_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP_DIR))
@@ -49,7 +113,23 @@ def painted_mask(editor_value, photo):
 
 def to_editor(photo):
     """A new photo goes into the "Mark damage" editor as its background, with nothing painted yet."""
-    return None if photo is None else {"background": photo, "layers": [], "composite": photo}
+    return None if photo is None else {"background": photo, "layers": [], "composite": None}
+
+
+def sync_marks_on_photo(photo, is_open: bool, is_synced: bool):
+    """Sync the damage editor only when open; clear stale strokes when a new photo arrives."""
+    if is_open:
+        return to_editor(photo), photo is not None
+    if is_synced:
+        return None, False
+    return gr.skip(), False
+
+
+def sync_marks_on_expand(photo, is_synced: bool):
+    """Populate the damage editor on expand without wiping strokes already drawn for this photo."""
+    if not is_synced and photo is not None:
+        return True, True, to_editor(photo)
+    return True, is_synced, gr.skip()
 
 
 def damage_overlay(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
@@ -270,7 +350,9 @@ with gr.Blocks(title="Old Photo Restoration Studio", fill_width=True) as demo:
         with gr.Column(scale=5, min_width=340):
             photo = gr.Image(type="pil", label="Photo", height=420, sources=["upload", "clipboard"],
                              placeholder="Drop a photo here or click to upload")
-            with gr.Accordion("Mark damage (optional)", open=False):
+            mark_open = gr.State(False)
+            marks_synced = gr.State(False)
+            with gr.Accordion("Mark damage (optional)", open=False) as mark_accordion:
                 gr.HTML("<div id='marks-hint'>Paint over tears or cracks; whatever you paint is always repaired. "
                         "To use a different photo, replace it in the box above.</div>")
                 marks = gr.ImageEditor(type="pil", show_label=False, height=420, sources=(), transforms=(), layers=False,
@@ -304,7 +386,9 @@ with gr.Blocks(title="Old Photo Restoration Studio", fill_width=True) as demo:
     gr.HTML(f'<div id="notice">{NOTICE}<br>AAI-521 · University of San Diego · '
             "Diaesh Antony, Ashok Bhairwal, Sai Krishna Akula</div>")
 
-    photo.change(to_editor, photo, marks, show_progress="hidden")
+    photo.change(sync_marks_on_photo, [photo, mark_open, marks_synced], [marks, marks_synced], show_progress="hidden")
+    mark_accordion.expand(sync_marks_on_expand, [photo, marks_synced], [mark_open, marks_synced, marks], show_progress="hidden")
+    mark_accordion.collapse(lambda: False, None, mark_open, show_progress="hidden", queue=False)
     theme_btn.click(None, None, None, js=THEME_TOGGLE_JS)
     # While a photo is being restored the button says so and a live progress bar sits under it; the result area is not covered.
     go.click(lambda: (gr.Button("Restoring…", interactive=False), gr.HTML(progress_html(0, "Starting…"), visible=True)),

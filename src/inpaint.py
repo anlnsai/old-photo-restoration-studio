@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Optional
 
@@ -34,7 +35,9 @@ class LamaInpainter:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             torch.hub.download_url_to_file(LAMA_URL, str(cache_path))
         self.device = torch.device(device)
-        self.model = torch.jit.load(str(cache_path), map_location=self.device).eval()
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="`torch.jit.load` is deprecated", category=FutureWarning)
+            self.model = torch.jit.load(str(cache_path), map_location=self.device).eval()
 
     @torch.no_grad()
     def __call__(self, image_rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
