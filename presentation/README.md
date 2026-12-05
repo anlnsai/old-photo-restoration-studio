@@ -1,8 +1,8 @@
-# presentation
+# Presentation
 
-Final presentation for the 10-12 minute project video (24 slides; Sai Krishna Akula, Diaesh Antony and Ashok Bhairwal present 8 slides each).
+Final project presentation (24 slides).
 
-| File | What it is |
+| File | Format |
 |---|---|
-| `Old_Photo_Restoration_Studio_Final_Presentation.pdf` | The slides as a PDF |
-| `Old_Photo_Restoration_Studio_Final_Presentation.pptx` | The editable PowerPoint version |
+| `Old_Photo_Restoration_Studio_Final_Presentation.pdf` | PDF |
+| `Old_Photo_Restoration_Studio_Final_Presentation.pptx` | PowerPoint |

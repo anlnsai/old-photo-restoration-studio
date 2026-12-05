@@ -1,14 +1,14 @@
-# notebooks
+# Notebooks
 
-All model work happens in Google Colab notebooks (T4 GPU), one folder per pipeline stage. Each notebook's first cell clones this repository and installs `app/requirements.txt`.
+One Google Colab notebook per pipeline stage. Each notebook clones this repository and installs its dependencies in the first cell; run them with a GPU runtime.
 
-| Folder | Notebook | Owner |
+| Notebook | Stage | Owner |
 |---|---|---|
-| `01_data_and_preprocessing/` | `01_data_and_preprocessing.ipynb` | Sai Krishna |
-| `02_damage_detection/` | `02_damage_detection.ipynb` | Sai Krishna |
-| `03_repair/` | `03_repair.ipynb` | Diaesh |
-| `04_colorization/` | `04_colorization.ipynb` | Ashok |
-| `05_enhancement/` | `05_enhancement.ipynb` | Ashok |
-| `06_pipeline_and_evaluation/` | `06_pipeline_and_evaluation.ipynb` | Diaesh and Ashok |
+| `01_data_and_preprocessing/` | Data download, standardization and synthetic damage | Sai Krishna Akula |
+| `02_damage_detection/` | U-Net damage detector | Sai Krishna Akula |
+| `03_repair/` | Tone correction and LaMa inpainting | Diaesh Antony |
+| `04_colorization/` | Colorizer comparison and selection | Ashok Bhairwal |
+| `05_enhancement/` | Real-ESRGAN and GFPGAN | Ashok Bhairwal |
+| `06_pipeline_and_evaluation/` | Full pipeline, ablation and real-world test | Diaesh Antony, Ashok Bhairwal |
 
-Each stage folder holds only its notebook. Tables and figures a notebook produces are saved under `results/tables/` and `results/figures/` (the colorization and enhancement notebooks use a subfolder each). Every notebook opens with a contents list that links to its sections.
+Tables and figures are saved to `results/`.
